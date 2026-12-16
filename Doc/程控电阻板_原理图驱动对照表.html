@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>程控电阻板 驱动对照表（按 SCH_Schematic1 原理图）</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --text: #1f2329; --muted: #646a73;
+    --line: #dee0e3; --accent: #2563eb; --accent-soft: #eff4ff;
+    --on: #dcfce7; --on-text: #166534; --off: #fee2e2; --off-text: #991b1b;
+    --warn: #fff7ed; --warn-text: #9a3412;
+    --code-bg: #1e293b; --code-text: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+         background: var(--bg); color: var(--text); line-height: 1.6; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line);
+          border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type=number] { font-size: 16px; padding: 8px 12px; width: 160px;
+    border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: var(--card); }
+  input[type=range] { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  button { padding: 8px 16px; border: 0; border-radius: 6px; background: var(--accent);
+           color: #fff; font-size: 14px; cursor: pointer; }
+  button:hover { opacity: .9; }
+  button.ghost { background: var(--accent-soft); color: var(--accent); }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .quick button { padding: 4px 10px; font-size: 12px; background: var(--accent-soft); color: var(--accent); }
+  .formula { background: var(--code-bg); color: var(--code-text); padding: 12px 14px;
+             border-radius: 6px; font-family: Consolas, monospace; font-size: 13px;
+             margin: 10px 0; white-space: pre-wrap; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  th { background: var(--bg); font-weight: 600; }
+  td.left { text-align: left; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+  .badge.on { background: var(--on); color: var(--on-text); }
+  .badge.off { background: var(--off); color: var(--off-text); }
+  .code { background: var(--code-bg); color: var(--code-text); padding: 12px 16px;
+          border-radius: 6px; font-family: Consolas, monospace; font-size: 14px;
+          display: flex; gap: 28px; flex-wrap: wrap; }
+  .code b { color: #7dd3fc; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .digit-box { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+  .digit-box .title { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+  .bits { font-family: Consolas, monospace; font-size: 15px; letter-spacing: 2px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .warn { background: var(--warn); color: var(--warn-text); padding: 10px 14px;
+          border-radius: 6px; font-size: 12px; margin-top: 10px; }
+  .table-wrap { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .table-wrap table { font-size: 12px; }
+  .table-wrap thead th { position: sticky; top: 0; z-index: 1; }
+  .highlight { background: var(--accent-soft); }
+  .ctrl { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .ctrl input[type=text] { flex: 1; min-width: 200px; padding: 6px 10px;
+    border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>程控电阻板 驱动对照表</h1>
+  <div class="sub">依据 SCH_Schematic1_2026-12-12.pdf 实际拓扑 · 100Ω–500kΩ 步进100Ω · 15 继电器 + ULN2803A</div>
+
+  <div class="card">
+    <h2>阻值计算与驱动查询</h2>
+    <div class="input-row">
+      <input type="number" id="res" min="100" max="500000" step="100" value="1000">
+      <span style="color:var(--muted)">Ω</span>
+      <input type="range" id="slider" min="100" max="500000" step="100" value="1000">
+      <button onclick="calc()">计算驱动</button>
+    </div>
+    <div class="quick">
+      <span style="color:var(--muted);font-size:12px">常用值：</span>
+      <button onclick="setRes(100)">100Ω</button>
+      <button onclick="setRes(200)">200Ω</button>
+      <button onclick="setRes(1000)">1kΩ</button>
+      <button onclick="setRes(10000)">10kΩ</button>
+      <button onclick="setRes(100000)">100kΩ</button>
+      <button onclick="setRes(250000)">250kΩ</button>
+      <button onclick="setRes(500000)">500kΩ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>分解结果</h2>
+    <div class="formula" id="formula"></div>
+    <div class="grid" id="digits"></div>
+    <div class="note">RLY 释放（GPIO=0）→ 该电阻串入；RLY 吸合（GPIO=1）→ 该电阻被旁路。R1=100Ω 无继电器旁路，永远串在回路中。</div>
+    <div class="warn" id="warnBox"></div>
+  </div>
+
+  <div class="card">
+    <h2>15 路继电器驱动状态（对应原理图 RLY1–RLY15）</h2>
+    <table>
+      <thead><tr><th>档位</th><th>继电器</th><th>旁路电阻</th><th>权码位</th><th>MCU_CTRL</th><th>状态</th></tr></thead>
+      <tbody id="relayTable"></tbody>
+    </table>
+    <div class="code" id="controlWord"></div>
+  </div>
+
+  <div class="card">
+    <h2>权码规则表（1-2-3-3 / 1-1-2，注意不是 BCD）</h2>
+    <table>
+      <thead><tr><th>十进制</th><th>百/千/万位权码 (3-3-2-1)</th><th>串入权重和</th><th>十万位权码 (2-1-1)</th><th>串入权重和</th></tr></thead>
+      <tbody id="codeTable"></tbody>
+    </table>
+    <div class="note">1-2-3-3 权码存在冗余表示（如数字 3 可用 1+2 或单独的 3）。本工具统一采用<b>串入电阻数量最少</b>的规范表示，使误差累积最小、精度最优。</div>
+  </div>
+
+  <div class="card">
+    <h2>典型阻值速查表</h2>
+    <table>
+      <thead><tr><th>目标阻值</th><th>代码</th><th>十万</th><th>万</th><th>千</th><th>百</th><th>吸合数</th><th>控制字</th></tr></thead>
+      <tbody id="quickTable"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>完整对照表（5000 条）</h2>
+    <div class="ctrl">
+      <input type="text" id="search" placeholder="输入阻值或代码筛选，如 500000 或 4999">
+      <button onclick="filterTable()">筛选</button>
+      <button class="ghost" onclick="showAll()">显示全部</button>
+    </div>
+    <div class="table-wrap" id="tableWrap">
+      <table>
+        <thead><tr><th>阻值(Ω)</th><th>代码</th><th>十万·万·千·百</th><th>权码串入位</th><th>控制字</th><th>吸合继电器</th></tr></thead>
+        <tbody id="fullTable"></tbody>
+      </table>
+    </div>
+    <div id="pagination" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
+  </div>
+</div>
+
+<script>
+// 原理图实际拓扑：R1=100Ω 固定；RLY1..RLY15 分别旁路 R2..R16
+const RELAYS = [
+  { name:'RLY1',  group:'百位 ×100Ω',   weight:100,   r:'R2',  digit:0, bit:0 },
+  { name:'RLY2',  group:'百位 ×100Ω',   weight:200,   r:'R3',  digit:0, bit:1 },
+  { name:'RLY3',  group:'百位 ×100Ω',   weight:300,   r:'R4',  digit:0, bit:2 },
+  { name:'RLY4',  group:'百位 ×100Ω',   weight:300,   r:'R5',  digit:0, bit:3 },
+  { name:'RLY5',  group:'千位 ×1kΩ',    weight:1000,  r:'R6',  digit:1, bit:0 },
+  { name:'RLY6',  group:'千位 ×1kΩ',    weight:2000,  r:'R7',  digit:1, bit:1 },
+  { name:'RLY7',  group:'千位 ×1kΩ',    weight:3000,  r:'R8',  digit:1, bit:2 },
+  { name:'RLY8',  group:'千位 ×1kΩ',    weight:3000,  r:'R9',  digit:1, bit:3 },
+  { name:'RLY9',  group:'万位 ×10kΩ',   weight:10000, r:'R10', digit:2, bit:0 },
+  { name:'RLY10', group:'万位 ×10kΩ',   weight:20000, r:'R11', digit:2, bit:1 },
+  { name:'RLY11', group:'万位 ×10kΩ',   weight:30000, r:'R12', digit:2, bit:2 },
+  { name:'RLY12', group:'万位 ×10kΩ',   weight:30000, r:'R13', digit:2, bit:3 },
+  { name:'RLY13', group:'十万位 ×100kΩ',weight:100000,r:'R14', digit:3, bit:0 },
+  { name:'RLY14', group:'十万位 ×100kΩ',weight:100000,r:'R15', digit:3, bit:1 },
+  { name:'RLY15', group:'十万位 ×100kΩ',weight:200000,r:'R16', digit:3, bit:2 }
+];
+// 1-2-3-3 权码：位顺序 [1,2,3,3]（低位→高位），取吸合最少的规范表示
+const C1233 = [
+  [0,0,0,0], // 0
+  [1,0,0,0], // 1 = 1
+  [0,1,0,0], // 2 = 2
+  [0,0,1,0], // 3 = 3
+  [1,0,1,0], // 4 = 1+3
+  [0,1,1,0], // 5 = 2+3
+  [0,0,1,1], // 6 = 3+3
+  [1,0,1,1], // 7 = 1+3+3
+  [0,1,1,1], // 8 = 2+3+3
+  [1,1,1,1]  // 9 = 1+2+3+3
+];
+// 1-1-2 权码：位顺序 [100k,100k,200k]
+const C112 = [
+  [0,0,0], // 0
+  [1,0,0], // 1 = 100k
+  [0,0,1], // 2 = 200k
+  [1,0,1], // 3 = 100k+200k
+  [1,1,1]  // 4 = 100k+100k+200k
+];
+const DNAME = ['百位(×100Ω)','千位(×1kΩ)','万位(×10kΩ)','十万位(×100kΩ)'];
+
+function decompose(res) {
+  const code = (res - 100) / 100;
+  if (code < 0 || code > 4999 || !Number.isInteger(code)) return null;
+  return [code%10, Math.floor(code/10)%10, Math.floor(code/100)%10, Math.floor(code/1000)%10];
+}
+function seriesBits(d) {
+  return C1233[d[0]].concat(C1233[d[1]], C1233[d[2]], C112[d[3]]);
+}
+function gpio(bits) { return bits.map(b => 1 - b); } // 1=吸合=旁路
+function controlWord(g) {
+  let lo=0, hi=0;
+  g.forEach((v,i)=>{ if(i<8) lo |= (v<<i); else hi |= (v<<(i-8)); });
+  return ((hi<<8)|lo) & 0xFFFF;
+}
+function hex(w){ return '0x'+w.toString(16).toUpperCase().padStart(4,'0'); }
+function fmt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function check(res, bits) {
+  let s = 100;
+  RELAYS.forEach((r,i)=>{ if(bits[i]===1) s += r.weight; });
+  return s === res;
+}
+function calcState(res) {
+  const d = decompose(res);
+  if (!d) return null;
+  const bits = seriesBits(d);
+  const g = gpio(bits);
+  const w = controlWord(g);
+  return { code:(res-100)/100, d, bits, g, w, ok:check(res,bits) };
+}
+
+function calc() {
+  const res = parseInt(document.getElementById('res').value);
+  const st = calcState(res);
+  if (!st) { alert('请输入 100–500000 之间、步进 100Ω 的阻值'); return; }
+  document.getElementById('slider').value = res;
+
+  const parts = [];
+  RELAYS.forEach((r,i)=>{ if(st.bits[i]===1) parts.push(fmt(r.weight)+'Ω'); });
+  document.getElementById('formula').textContent =
+    '目标 '+fmt(res)+'Ω = R1(100Ω固定) + '+(parts.join(' + ')||'0')+'\n'+
+    '代码 = '+st.code+'   各位数字(十万 万 千 百) = '+st.d[3]+' '+st.d[2]+' '+st.d[1]+' '+st.d[0]+'\n'+
+    '反算校验 = '+(st.ok ? '通过 ✓' : '失败 ✗');
+
+  let dh='';
+  for(let k=0;k<4;k++){
+    const n=st.d[k];
+    const bs=(k<3?C1233[n]:C112[n]);
+    dh += '<div class="digit-box"><div class="title">'+DNAME[k]+' = '+n+'</div>'+
+          '<div class="bits">'+(k<3?bs.join(' '):bs.join(' '))+'</div>'+
+          '<div class="note">权码位为 1 的电阻串入，贡献 '+fmt(n*Math.pow(10,k+2))+'Ω</div></div>';
+  }
+  document.getElementById('digits').innerHTML = dh;
+
+  let redundant = [];
+  if (st.d[0]===3||st.d[0]===6) redundant.push('百位');
+  if (st.d[1]===3||st.d[1]===6) redundant.push('千位');
+  if (st.d[2]===3||st.d[2]===6) redundant.push('万位');
+  if (st.d[3]===2) redundant.push('十万位');
+  document.getElementById('warnBox').innerHTML = redundant.length
+    ? '冗余编码提示：'+redundant.join('、')+' 存在多种等效权码组合，本表采用串入电阻最少的规范表示（误差累积最小）。若想减少切换动作，可人工改用等效组合。'
+    : '当前阻值无冗余编码歧义，驱动状态唯一。';
+
+  let rh='';
+  RELAYS.forEach((r,i)=>{
+    const b=st.bits[i], g=st.g[i], on=(g===1);
+    rh += '<tr><td>'+r.group+'</td><td>'+r.name+'</td><td>'+r.r+' = '+fmt(r.weight)+'Ω</td><td>'+b+'</td><td>MCU_CTRL_'+(i+1)+' = '+g+'</td>'+
+          '<td><span class="badge '+(on?'on':'off')+'">'+(on?'吸合 (旁路)':'释放 (串入)')+'</span></td></tr>';
+  });
+  document.getElementById('relayTable').innerHTML = rh;
+
+  const hi=((st.w>>8)&0xFF).toString(16).toUpperCase().padStart(2,'0');
+  const lo=(st.w&0xFF).toString(16).toUpperCase().padStart(2,'0');
+  const onCount=st.g.filter(v=>v).length;
+  document.getElementById('controlWord').innerHTML =
+    '<div><b>控制字</b> '+hex(st.w)+'</div>'+
+    '<div><b>高字节</b> 0x'+hi+' (RLY9–15)</div>'+
+    '<div><b>低字节</b> 0x'+lo+' (RLY1–8)</div>'+
+    '<div><b>吸合数</b> '+onCount+' / 15</div>'+
+    '<div style="font-size:12px;color:#94a3b8">bit0=RLY1 … bit14=RLY15，1=吸合</div>';
+}
+function setRes(v){ document.getElementById('res').value=v; calc(); }
+document.getElementById('slider').addEventListener('input', e=>{
+  document.getElementById('res').value=e.target.value; calc();
+});
+
+function buildCodeTable(){
+  let html='';
+  for(let n=0;n<=9;n++){
+    const c=C1233[n];
+    const sum=c[0]*100+c[1]*200+c[2]*300+c[3]*300;
+    const c2=C112[Math.min(n,4)];
+    const sum2=n<=4 ? (c2[0]*100000+c2[1]*100000+c2[2]*200000) : '—';
+    html += '<tr><td>'+n+'</td><td class="bits">'+c.join(' ')+'</td><td>'+(sum/100)+' ×100Ω</td>'+
+            '<td class="bits">'+(n<=4?c2.join(' '):'—')+'</td><td>'+(n<=4?fmt(sum2)+'Ω':'—')+'</td></tr>';
+  }
+  document.getElementById('codeTable').innerHTML=html;
+}
+
+function buildQuickTable(){
+  const vals=[100,200,300,400,500,1000,2000,5000,10000,20000,50000,100000,200000,250000,400000,500000];
+  let html='';
+  for(const v of vals){
+    const st=calcState(v);
+    html+='<tr><td>'+fmt(v)+'Ω</td><td>'+st.code+'</td><td>'+st.d[3]+'</td><td>'+st.d[2]+'</td><td>'+st.d[1]+'</td><td>'+st.d[0]+'</td>'+
+          '<td>'+st.g.filter(x=>x).length+'</td><td class="bits">'+hex(st.w)+'</td></tr>';
+  }
+  document.getElementById('quickTable').innerHTML=html;
+}
+
+let allRows=[];
+function buildFullTable(){
+  const arr=[];
+  for(let code=0;code<=4999;code++){
+    const res=100+code*100;
+    const st=calcState(res);
+    const ons=[];
+    st.g.forEach((g,i)=>{ if(g) ons.push(RELAYS[i].name); });
+    arr.push({res,code,d:st.d,bits:st.bits,w:st.w,ons});
+  }
+  allRows=arr;
+  renderRows(arr.slice(0,200));
+  document.getElementById('pagination').textContent='共 '+fmt(arr.length)+' 条，当前显示前 200 条。已对全部 5000 档做反算校验。';
+}
+function renderRows(arr){
+  let html='';
+  for(const row of arr){
+    const bs=row.bits.slice(0,4).join('')+' '+row.bits.slice(4,8).join('')+' '+row.bits.slice(8,12).join('')+' '+row.bits.slice(12,15).join('');
+    html+='<tr><td>'+fmt(row.res)+'</td><td>'+row.code+'</td><td>'+row.d[3]+' · '+row.d[2]+' · '+row.d[1]+' · '+row.d[0]+'</td>'+
+          '<td class="bits">'+bs+'</td><td>'+hex(row.w)+'</td><td>'+(row.ons.length?row.ons.join(' '):'无')+'</td></tr>';
+  }
+  document.getElementById('fullTable').innerHTML=html;
+}
+function filterTable(){
+  const q=document.getElementById('search').value.trim();
+  if(!q){ renderRows(allRows.slice(0,200)); return; }
+  const filtered=allRows.filter(r=>r.res.toString().includes(q)||r.code.toString()===q);
+  renderRows(filtered.slice(0,200));
+  document.getElementById('pagination').textContent='筛选「'+q+'」：找到 '+filtered.length+' 条，显示前 '+Math.min(200,filtered.length)+' 条。';
+}
+function showAll(){
+  renderRows(allRows);
+  document.getElementById('pagination').textContent='已显示全部 '+fmt(allRows.length)+' 条。';
+}
+
+buildCodeTable();
+buildQuickTable();
+buildFullTable();
+calc();
+</script>
+</body>
+</html>

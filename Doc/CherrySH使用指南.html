@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>CherrySH 使用指南</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142326;
+      --muted: #617174;
+      --paper: #f4f5f0;
+      --card: #fffefa;
+      --line: #dce2dc;
+      --teal: #116b65;
+      --teal-soft: #e1f1eb;
+      --amber: #c27b27;
+      --amber-soft: #fff0d9;
+      --red: #a34942;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--paper);
+      scroll-behavior: smooth;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    a { color: var(--teal); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: #084d49; }
+    code, kbd, pre { font-family: var(--mono); }
+    code { color: #155d58; }
+    .topline { height: 5px; background: linear-gradient(90deg, var(--teal) 0 68%, #bd893e 68% 100%); }
+    .shell { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+
+    header { padding: 54px 0 34px; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--teal); font: 700 11px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 24px; height: 2px; background: var(--amber); }
+    h1 { max-width: 740px; margin: 17px 0 12px; font-size: clamp(34px, 5vw, 58px); font-weight: 760; line-height: 1.1; letter-spacing: -.05em; }
+    .lede { max-width: 710px; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.85; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(250px, .76fr); gap: 18px; margin-top: 28px; }
+    .terminal, .connect-card { min-height: 194px; border: 1px solid #243b39; border-radius: 10px; overflow: hidden; }
+    .terminal { background: #182827; color: #e8eee7; box-shadow: 0 14px 28px #10221e20; }
+    .term-bar { display: flex; justify-content: space-between; align-items: center; padding: 11px 15px; border-bottom: 1px solid #ffffff17; color: #a9bab5; font: 11px var(--mono); }
+    .term-lights { display: inline-flex; gap: 5px; }
+    .term-lights i { width: 7px; height: 7px; border-radius: 50%; background: #768b82; }
+    .term-body { padding: 16px 18px 19px; font: 13px/1.9 var(--mono); }
+    .term-muted { color: #99aaa3; }
+    .term-input { color: #f7c77d; }
+    .term-ok { color: #9de0c5; }
+    .cursor { display: inline-block; width: 7px; height: 14px; margin-left: 5px; vertical-align: -2px; background: #9de0c5; }
+    .connect-card { padding: 17px 19px; border-color: var(--line); background: var(--card); }
+    .card-label { margin: 0 0 10px; color: var(--muted); font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .settings { display: grid; grid-template-columns: 1fr auto; gap: 7px 16px; margin: 0; font-size: 13px; }
+    .settings dt { color: var(--muted); }
+    .settings dd { margin: 0; text-align: right; font: 12px var(--mono); }
+    .plain-password { color: #824c18; font: 700 13px var(--mono); }
+
+    .layout { display: grid; grid-template-columns: 198px minmax(0, 1fr); gap: 36px; align-items: start; padding: 12px 0 70px; }
+    nav { position: sticky; top: 22px; padding: 17px 0; border-top: 1px solid var(--line); }
+    .nav-title { margin: 0 0 11px; color: var(--muted); font: 10px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    nav a { display: block; padding: 7px 10px; border-left: 2px solid transparent; color: #4d6061; font-size: 12px; text-decoration: none; }
+    nav a:hover { border-left-color: var(--teal); background: #e8eee8; }
+    main { min-width: 0; }
+    section { padding: 27px 0 31px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+    section:first-child { border-top: 0; }
+    .section-head { display: flex; align-items: baseline; gap: 13px; margin: 0 0 17px; }
+    .section-num { color: var(--amber); font: 12px var(--mono); }
+    h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    p { color: #526364; font-size: 13px; line-height: 1.85; }
+    .intro { margin: -4px 0 16px; }
+
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+    .step, .info-card, .tip { padding: 14px 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+    .step-index { display: block; margin-bottom: 10px; color: var(--amber); font: 700 11px var(--mono); }
+    .step p, .info-card p { margin: 5px 0 0; font-size: 12px; }
+    .keyline { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    kbd { padding: 3px 7px; border: 1px solid #cdd6cf; border-bottom-width: 2px; border-radius: 4px; background: #f3f5f0; color: #374b49; font-size: 11px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.75; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid #e8ebe5; text-align: left; vertical-align: top; }
+    th { background: #edf1e9; color: #526365; font: 700 10px var(--mono); letter-spacing: .045em; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td:first-child { width: 95px; color: var(--teal); font: 700 12px var(--mono); }
+    td:nth-child(2) { width: 220px; }
+    .syntax { white-space: nowrap; }
+    .table-note { margin: 9px 2px 0; color: var(--muted); font-size: 11px; }
+
+    .examples { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .example { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+    .example-title { padding: 9px 12px; border-bottom: 1px solid var(--line); color: #657574; font-size: 11px; }
+    .example pre { overflow-x: auto; margin: 0; padding: 11px 13px; color: #dce9df; background: #1b2c2a; font-size: 11px; line-height: 1.8; }
+    .example .cmd { color: #f7c77d; }
+
+    .relay-defs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 15px 0; }
+    .relay-def { padding: 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); }
+    .relay-def b { display: block; margin-bottom: 4px; color: var(--teal); font: 700 11px var(--mono); }
+    .relay-def span { color: var(--muted); font-size: 11px; }
+    .callout { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--amber); border-radius: 0 6px 6px 0; background: var(--amber-soft); color: #654819; font-size: 12px; line-height: 1.8; }
+    .callout.green { border-color: var(--teal); background: var(--teal-soft); color: #27534b; }
+    .callout strong { color: inherit; }
+
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .info-card { min-height: 91px; }
+    .info-card h3 { color: var(--teal); }
+    footer { display: flex; justify-content: space-between; gap: 20px; padding: 17px 0 28px; border-top: 1px solid var(--line); color: var(--muted); font: 10px var(--mono); }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 620px); }
+      header { padding-top: 36px; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .layout { display: block; padding-top: 0; }
+      nav { position: static; display: flex; gap: 3px; overflow-x: auto; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      .nav-title { display: none; }
+      nav a { flex: 0 0 auto; padding: 7px 9px; border-left: 0; border-bottom: 2px solid transparent; font-size: 11px; }
+      nav a:hover { border-bottom-color: var(--teal); }
+      .steps { grid-template-columns: 1fr; }
+      .relay-defs { grid-template-columns: repeat(2, 1fr); }
+      .examples, .info-grid { grid-template-columns: 1fr; }
+      td:nth-child(2) { width: 175px; }
+    }
+
+    @media print {
+      :root { background: white; }
+      .shell { width: 100%; }
+      .layout { grid-template-columns: 150px 1fr; gap: 20px; }
+      nav { position: static; }
+      .terminal, .example pre { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topline" aria-hidden="true"></div>
+  <div class="shell">
+    <header>
+      <div class="eyebrow">ProgrammableRES · STM32G474CBT6</div>
+      <h1>CherrySH<br>使用指南</h1>
+      <p class="lede">通过 USART1 终端查询和控制程控电阻，调整阻值、切换继电器、保存设置，并让 ST7735 界面同步刷新。</p>
+      <div class="hero-grid">
+        <div class="terminal" aria-label="串口 Shell 示例">
+          <div class="term-bar"><span class="term-lights"><i></i><i></i><i></i></span><span>USART1 / 115200 8N1</span></div>
+          <div class="term-body">
+            <div class="term-muted">root@pres:/$ help</div>
+            <div class="term-ok">命令：config · res · step · relay · save · load · factory · info</div>
+            <div class="term-muted">root@pres:/$ res 25.5k</div>
+            <div class="term-ok">resistance set to 25500 Ohm</div>
+            <div><span class="term-muted">root@pres:/$</span><span class="cursor" aria-hidden="true"></span></div>
+          </div>
+        </div>
+        <div class="connect-card">
+          <p class="card-label">串口连接参数</p>
+          <dl class="settings">
+            <dt>接口</dt><dd>USART1 · PA9 / PA10</dd>
+            <dt>波特率</dt><dd>115200</dd>
+            <dt>数据格式</dt><dd>8 data · no parity · 1 stop</dd>
+            <dt>流控</dt><dd>None</dd>
+            <dt>用户名</dt><dd>root</dd>
+            <dt>默认密码</dt><dd class="plain-password">12345678</dd>
+          </dl>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav aria-label="文档目录">
+        <p class="nav-title">目录 / Contents</p>
+        <a href="#connect">连接与登录</a>
+        <a href="#editing">编辑与交互</a>
+        <a href="#commands">命令速查</a>
+        <a href="#resistance">阻值输入</a>
+        <a href="#relays">继电器控制</a>
+        <a href="#storage">保存与恢复</a>
+        <a href="#status">状态与排查</a>
+      </nav>
+
+      <main>
+        <section id="connect">
+          <div class="section-head"><span class="section-num">01</span><h2>连接与登录</h2></div>
+          <p class="intro">使用 MobaXterm、Tera Term、PuTTY 或其他支持 VT100 的串口终端，连接板卡的 USART1 串口。</p>
+          <div class="steps">
+            <article class="step"><span class="step-index">STEP 01</span><h3>设置串口</h3><p>选择对应的 COM 端口，设置 115200、8 数据位、无校验、1 停止位和无流控。</p></article>
+            <article class="step"><span class="step-index">STEP 02</span><h3>输入密码</h3><p>用户名为 <code>root</code>。首次启动后按提示输入默认密码 <code>12345678</code>。</p></article>
+            <article class="step"><span class="step-index">STEP 03</span><h3>开始操作</h3><p>登录成功后显示 <code>root@pres:/$</code> 提示符。输入 <code>help</code> 查看命令。</p></article>
+          </div>
+          <p class="callout"><strong>终端晚连接时</strong>，若设备启动时尚未打开终端，连接后按一次 Enter 可重新显示密码提示。输入密码时终端会隐藏字符。</p>
+          <p class="callout green"><strong>密码配置</strong> 默认密码定义在 <code>User/shell/csh_config.h</code> 的 <code>SHELL_PASSWORD</code> 中。CherrySH 按明文字符串进行校验。</p>
+        </section>
+
+        <section id="editing">
+          <div class="section-head"><span class="section-num">02</span><h2>编辑与交互</h2></div>
+          <div class="info-grid">
+            <article class="info-card"><h3>补全与历史</h3><p>输入命令前缀后按 <kbd>Tab</kbd> 自动补全。<kbd>↑</kbd> 和 <kbd>↓</kbd> 浏览历史命令。</p></article>
+            <article class="info-card"><h3>行内编辑</h3><p><kbd>←</kbd>、<kbd>→</kbd> 移动光标。<kbd>Backspace</kbd> 删除光标前字符，<kbd>Delete</kbd> 删除光标处字符。</p></article>
+            <article class="info-card"><h3>帮助与清屏</h3><p><code>help</code> 列出命令。<code>help res</code> 查看单条帮助。<code>clear</code> 清除终端内容。</p></article>
+            <article class="info-card"><h3>退出登录</h3><p><code>exit</code> 注销当前会话。再次执行命令前需重新输入密码。</p></article>
+          </div>
+          <p class="callout">输入 <code>re</code> 后按 <kbd>Tab</kbd> 时，终端会列出匹配的 <code>relay</code> 和 <code>res</code> 命令，并保留可继续编辑的输入行。</p>
+        </section>
+
+        <section id="commands">
+          <div class="section-head"><span class="section-num">03</span><h2>命令速查</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>命令</th><th>用法</th><th>作用</th></tr></thead>
+              <tbody>
+                <tr><td>res</td><td class="syntax"><code>res</code><br><code>res 10000</code><br><code>res 25.5k</code></td><td>查询当前阻值、档位代码和控制字，或设置新阻值。</td></tr>
+                <tr><td>step</td><td class="syntax"><code>step 1000</code><br><code>step -500</code></td><td>在当前阻值上增加或减少指定阻值。</td></tr>
+                <tr><td>config</td><td class="syntax"><code>config</code><br><code>config step 10k</code><br><code>config boot 500k</code><br><code>config invert on</code></td><td>查看或调整 EC11 步进、上电默认阻值模式和屏幕反色。</td></tr>
+                <tr><td>relay</td><td class="syntax"><code>relay</code><br><code>relay 0x7FF0</code><br><code>relay 5 on</code></td><td>列出继电器状态，或设置 15 位控制字、单路开关状态。</td></tr>
+                <tr><td>save</td><td class="syntax"><code>save</code></td><td>保存当前阻值和界面设置到内部 Flash。</td></tr>
+                <tr><td>load</td><td class="syntax"><code>load</code></td><td>从内部 Flash 载入保存的设置，并应用保存阻值。</td></tr>
+                <tr><td>factory</td><td class="syntax"><code>factory</code></td><td>应用并保存出厂配置，默认阻值为 1000 Ω。</td></tr>
+                <tr><td>info</td><td class="syntax"><code>info</code></td><td>查看系统时钟、Flash Bank、阻值、继电器、CRC-16 自检、USART 收发丢包及 USB CDC 运行统计。</td></tr>
+                <tr><td>help</td><td class="syntax"><code>help</code><br><code>help relay</code></td><td>列出所有命令或查看指定命令的用法。</td></tr>
+                <tr><td>clear</td><td class="syntax"><code>clear</code></td><td>清空终端显示。</td></tr>
+                <tr><td>exit</td><td class="syntax"><code>exit</code></td><td>结束当前 Shell 登录状态。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="callout">步进值可选 <code>100</code>、<code>1k</code>、<code>10k</code> 或 <code>100k</code>。上电阻值模式可选 <code>saved</code>、<code>1k</code> 或 <code>500k</code>。反色可选 <code>on</code> / <code>off</code>。设置立即在 RAM 中生效，执行 <code>save</code> 后才写入 Flash。</p>
+        </section>
+
+        <section id="resistance">
+          <div class="section-head"><span class="section-num">04</span><h2>阻值输入</h2></div>
+          <p class="intro"><code>res</code> 接受以 Ω 为单位的数字，或在数字末尾添加 <code>k</code> / <code>K</code> 表示 kΩ。小数最多支持三位，设定值四舍五入到最近的 100 Ω 档位。</p>
+          <div class="examples">
+            <div class="example"><div class="example-title">查询当前阻值</div><pre><span class="cmd">res</span>
+25500 Ohm, code 254, control 0x7D9A, 10/15 relays on</pre></div>
+            <div class="example"><div class="example-title">设置 25.5 kΩ</div><pre><span class="cmd">res 25.5k</span>
+resistance set to 25500 Ohm</pre></div>
+            <div class="example"><div class="example-title">增加 1 kΩ</div><pre><span class="cmd">step 1k</span>
+resistance set to 26500 Ohm</pre></div>
+            <div class="example"><div class="example-title">减少 500 Ω</div><pre><span class="cmd">step -500</span>
+resistance set to 26000 Ohm</pre></div>
+          </div>
+          <p class="callout"><strong>有效设定范围</strong> 100 Ω 至 500000 Ω。<code>res</code> 超出范围会提示用法，不会改变继电器状态。<code>step</code> 则会把结果限制在有效范围内。</p>
+          <p class="callout green">修改成功后，固件更新继电器输出，通过 <code>UI_NotifyResistanceChanged()</code> 通知 ST7735 屏幕刷新；若 USB 上位机已订阅事件推送，还会主动发送 <code>EVT_RES_CHANGED</code> 同步最新阻值。</p>
+        </section>
+
+        <section id="relays">
+          <div class="section-head"><span class="section-num">05</span><h2>继电器控制</h2></div>
+          <p class="intro"><code>relay</code> 可直接调试输出。单独执行时按每行最多四路显示 15 个继电器状态。</p>
+          <div class="examples">
+            <div class="example"><div class="example-title">查询继电器与当前控制字</div><pre><span class="cmd">relay</span>
+control 0x7FFF, resistance 100 Ohm (15/15 on)
+RLY1 =on   RLY2 =on   RLY3 =on   RLY4 =on
+...</pre></div>
+            <div class="example"><div class="example-title">设置指定继电器</div><pre><span class="cmd">relay 5 on</span>
+control 0x... , resistance ... Ohm
+RLY1 =...  RLY2 =...  ...</pre></div>
+          </div>
+          <div class="relay-defs">
+            <div class="relay-def"><b>RLY1–4</b><span>百 Ω 权码</span></div>
+            <div class="relay-def"><b>RLY5–8</b><span>千 Ω 权码</span></div>
+            <div class="relay-def"><b>RLY9–12</b><span>万 Ω 权码</span></div>
+            <div class="relay-def"><b>RLY13–15</b><span>十万 Ω 权码</span></div>
+          </div>
+          <p>控制字可输入十进制或带 <code>0x</code> 前缀的十六进制数，最大为 <code>0x7FFF</code>。bit0 对应 RLY1，bit14 对应 RLY15。位为 1 表示继电器吸合并旁路对应电阻，位为 0 表示继电器释放并将电阻串入回路。</p>
+          <p class="callout"><strong>直接控制继电器</strong> 会改变实际输出阻值，屏幕会更新为按继电器组合反算的阻值。单路操作后可以再次运行 <code>relay</code> 核对控制字。</p>
+        </section>
+
+        <section id="storage">
+          <div class="section-head"><span class="section-num">06</span><h2>保存与恢复</h2></div>
+          <div class="info-grid">
+            <article class="info-card"><h3><code>save</code> 保存</h3><p>将当前阻值以及通过 <code>config</code> 设置的步进、启动默认模式和屏幕反色写入内部 Flash。设置先在 RAM 生效，保存成功后写入 Flash。</p></article>
+            <article class="info-card"><h3><code>load</code> 载入</h3><p>载入有效配置并应用保存阻值。若 Flash 中没有有效配置，会应用并提示 1000 Ω 出厂默认值。</p></article>
+            <article class="info-card"><h3><code>factory</code> 出厂配置</h3><p>立刻应用 1000 Ω 出厂配置，并尝试写回 Flash。若 Flash 写入失败，默认值仍会在本次运行中生效。</p></article>
+            <article class="info-card"><h3>硬件 CRC-16</h3><p>Flash 配置包含 CRC-16/MODBUS 校验。<code>info</code> 会用硬件 CRC 单元执行标准自检。</p></article>
+          </div>
+          <p class="callout">Flash 配置存放于芯片末页。链接器将固件限制在末页之前，运行 <code>info</code> 可查看当前 DBANK 模式和配置页地址。</p>
+        </section>
+
+        <section id="status">
+          <div class="section-head"><span class="section-num">07</span><h2>状态与排查</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>现象</th><th>检查方法</th></tr></thead>
+              <tbody>
+                <tr><td>没有提示符</td><td>确认 COM 口、PA9 / PA10 接线和串口参数。若设备已先启动，按 Enter 重新显示密码提示。</td></tr>
+                <tr><td>密码错误</td><td>默认用户名为 <code>root</code>，默认密码为 <code>12345678</code>。核对工程中 <code>SHELL_PASSWORD</code> 后重新编译固件。</td></tr>
+                <tr><td>命令未找到</td><td>输入 <code>help</code> 查看当前可用命令，并确认登录成功。</td></tr>
+                <tr><td>串口数据丢失</td><td>执行 <code>info</code> 查看 USART RX 缓冲区和 TX 发送队列的累计丢包计数。</td></tr>
+                <tr><td>Flash 操作失败</td><td>观察 <code>save</code> 或 <code>factory</code> 的返回信息，并通过 <code>info</code> 确认 Bank 模式。</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="callout green"><strong>调度方式</strong> Shell 在主循环中处理输入，USART1 使用循环 DMA 接收和 DMA 队列发送。无命令输入时 Shell 不等待串口数据，EC11 与 ST7735 继续运行。</p>
+        </section>
+
+        <footer><span>ProgrammableRES / CherrySH</span><span>STM32G474CBT6 · 用户指南 · 2026-12-13</span></footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

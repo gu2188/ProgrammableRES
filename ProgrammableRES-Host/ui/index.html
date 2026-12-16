@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProgrammableRES Studio — 程控电阻控制台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧工业图标导航栏 -->
+    <aside class="sidebar">
+      <div class="brand-logo" title="ProgrammableRES 程控电阻控制台">
+        <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
+          <polygon points="20,3 35,11.5 35,28.5 20,37 5,28.5 5,11.5" fill="none" stroke="#2dc482" stroke-width="2.4" />
+          <polyline points="9,20 13,20 15.5,14 19,26 22.5,14 26,26 28.5,20 31,20" fill="none" stroke="#4ade9b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="control">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="3" fill="currentColor" />
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+            </svg>
+          </span>
+          <span class="nav-label">运行</span>
+        </button>
+
+        <button class="nav-item" data-view="relays">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="4" width="18" height="16" rx="2.5" />
+              <circle cx="8" cy="9" r="1.6" fill="currentColor" />
+              <circle cx="12" cy="9" r="1.6" fill="currentColor" />
+              <circle cx="16" cy="9" r="1.6" fill="currentColor" />
+              <circle cx="8" cy="15" r="1.6" fill="currentColor" />
+              <circle cx="12" cy="15" r="1.6" fill="currentColor" />
+              <circle cx="16" cy="15" r="1.6" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="nav-label">监控</span>
+        </button>
+
+        <button class="nav-item" data-view="sweep">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 17h4v-5h4v-4h5v6h5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M3 20h18" />
+            </svg>
+          </span>
+          <span class="nav-label">工步</span>
+        </button>
+
+        <button class="nav-item" data-view="config">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </span>
+          <span class="nav-label">配置</span>
+        </button>
+
+        <button class="nav-item" data-view="logs">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M5 4h14v16H5z" rx="2" />
+              <path d="M8 9h8M8 13h8M8 17h5" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="nav-label">日志</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="proto-tag">V1.0</div>
+        <div class="proto-sub">CRC16</div>
+      </div>
+    </aside>
+
+    <!-- 右侧主工作区 -->
+    <div class="main-area">
+      <!-- 顶部全局工具栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="conn-indicator" id="connIndicator">
+            <span class="status-dot"></span>
+            <span id="connText">未连接</span>
+          </div>
+          <select id="portSelect" class="port-select" title="选择 USB CDC 虚拟串口"></select>
+          <button id="btnAutoScan" class="tool-btn scan-btn" title="主动扫描全部 COM 口并握手识别 ProgrammableRES 设备">
+            <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.8-3.8" />
+            </svg>
+            <span id="scanLabel">扫描</span>
+          </button>
+          <button id="btnConnect" class="tool-btn primary">连接</button>
+          <button id="btnSimConnect" class="tool-btn accent-outline" title="使用本地协议仿真器体验全部功能">仿真</button>
+        </div>
+
+        <!-- 阻值百分比滑条与工步播放控制条 -->
+        <div class="topbar-center">
+          <div class="top-slider-wrap" title="拖动快速调节目标阻值 (100Ω ~ 500kΩ)">
+            <input type="range" id="topOhmSlider" min="100" max="500000" step="100" value="1000" />
+            <span class="top-slider-pct" id="topPctText">0.2%</span>
+          </div>
+          <div class="transport-group" title="工步执行控制">
+            <button id="btnSweepPrev" class="transport-btn" title="上一工步">⏮</button>
+            <button id="btnSweepPlay" class="transport-btn" title="开始/暂停工步">▶</button>
+            <button id="btnSweepNext" class="transport-btn" title="下一工步">⏭</button>
+            <button id="btnSweepStop" class="transport-btn" title="停止工步">■</button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-action-group" role="group" aria-label="设备快捷工具">
+            <button id="btnPanelLock" class="tool-btn ghost-btn" title="锁定/解锁下位机前面板物理 EC11 旋钮（防误触）">
+              <svg class="btn-svg icon-unlocked" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="9" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 7.6-1.7" />
+              </svg>
+              <svg class="btn-svg icon-locked" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="11" width="16" height="9" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+              </svg>
+              <span id="panelLockLabel">面板锁</span>
+            </button>
+            <button id="btnQuickSave" class="tool-btn ghost-btn" title="将当前阻值与设置写入 STM32 Flash（掉电保存）">
+              <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              <span>存Flash</span>
+            </button>
+            <button id="btnQuickLoad" class="tool-btn ghost-btn" title="从 STM32 Flash 恢复上次保存的配置与阻值">
+              <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <polyline points="3 3 3 8 8 8" />
+              </svg>
+              <span>载入</span>
+            </button>
+            <button id="btnPing" class="tool-btn ghost-btn" title="测试 USB CDC 链路往返延迟 (RTT)">
+              <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 12 7 12 10 5 14 19 17 12 21 12" />
+              </svg>
+              <span id="pingBadge">PING</span>
+            </button>
+          </div>
+
+          <button id="btnThemeToggle" class="tool-btn theme-btn" title="切换明亮 / 深色界面">
+            <svg class="btn-svg icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg class="btn-svg icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
+            </svg>
+            <span id="themeLabel">明亮</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 页面容器 -->
+      <main class="workspace">
+        <!-- ===================== 视图 1: 极简运行主控台 (原始 3D PCB 模型 + 阻值设定) ===================== -->
+        <section id="view-control" class="view active">
+          <div class="control-stage clean-run">
+            <!-- 左侧全高真实 3D PCB 模型视口 -->
+            <div class="pcb3d-stage" id="topo3dStage">
+              <canvas id="topology3dCanvas" class="topology-3d-canvas"></canvas>
+              <div id="pcb3dLoading" class="pcb3d-loading">正在加载原始 3D PCB 模型…</div>
+              <div id="topology3dTooltip" class="topo-3d-tooltip"></div>
+
+              <div class="pcb3d-toolbar">
+                <button class="topo-chip active" data-cam="iso" title="45° 工业等轴测视角">等轴测</button>
+                <button class="topo-chip" data-cam="top" title="正俯视视角">俯视</button>
+                <button class="topo-chip" data-cam="front" title="正面低角度">正视</button>
+              </div>
+
+              <!-- 工步运行时的 3D 实时联动浮条 (空闲时隐藏，运行/暂停时显示) -->
+              <div id="pcb3dSweepHud" class="pcb3d-sweep-hud">
+                <div class="hud-sweep-top">
+                  <span class="hud-sweep-dot" id="hudSweepDot"></span>
+                  <strong id="hudSweepTitle">工步运行中</strong>
+                  <span class="hud-sweep-step" id="hudSweepStep">#1 / 10 · 1.0 kΩ</span>
+                </div>
+                <div class="hud-sweep-bar"><div class="hud-sweep-bar-fill" id="hudSweepBarFill"></div></div>
+                <div class="hud-sweep-bottom">
+                  <span id="hudSweepMeta">剩余 -- ms · 第 1 轮</span>
+                  <div class="hud-sweep-actions">
+                    <button id="btnHudSweepPause" class="hud-mini-btn" title="暂停 / 继续工步">暂停</button>
+                    <button id="btnHudSweepStop" class="hud-mini-btn danger" title="停止工步">停止</button>
+                    <button id="btnHudBackSweep" class="hud-mini-btn" title="返回工步编辑页">工步表</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pcb3d-footer-hint">
+                <span><i class="leg-dot bypass"></i>旁路(ON)</span>
+                <span><i class="leg-dot series"></i>串入(OFF)</span>
+                <span class="hint-sep">|</span>
+                <span>点击 3D 继电器切换 · 拖拽旋转 · 滚轮缩放</span>
+              </div>
+            </div>
+
+            <!-- 右侧极简阻值控制面板 (仅保留核心设阻功能) -->
+            <div class="clean-control-panel">
+              <div class="clean-readout-card">
+                <div class="clean-card-head">
+                  <span>当前设定阻值</span>
+                  <span class="clean-relay-pill" id="cleanRelayPill">00 / 15 吸合</span>
+                </div>
+                <div class="clean-ohm-row">
+                  <div class="hero-digits compact-digits" id="heroDigits">
+                    <span class="digit-cell" data-step="3" title="点击选中百千欧位 (100kΩ)">5</span>
+                    <span class="digit-cell" data-step="2" title="点击选中十千欧位 (10kΩ)">0</span>
+                    <span class="digit-cell active-step" data-step="1" title="点击选中千欧位 (1kΩ)">0</span>
+                    <span class="digit-dot">.</span>
+                    <span class="digit-cell" data-step="0" title="点击选中百欧位 (100Ω)">0</span>
+                  </div>
+                  <span class="clean-unit">kΩ</span>
+                </div>
+                <div class="clean-exact-row">
+                  <span id="heroExactOhm">500,000 Ω</span>
+                  <span id="cleanCtrlHex" class="clean-hex">0x0000</span>
+                </div>
+              </div>
+
+              <div class="direct-set-card knob-card">
+                <div class="card-head-row">
+                  <div class="card-subtitle">阻值设定</div>
+                  <span class="card-tip">滚轮 / 拖拽调阻</span>
+                </div>
+                <div class="direct-input-row">
+                  <input id="inputTargetOhm" type="text" placeholder="如 25.5k 或 25500" value="500000" />
+                  <button id="btnApplyOhm" class="btn-emerald">设定</button>
+                </div>
+
+                <!-- 工业 EC11 旋钮调阻区 (支持滚轮、拖拽、快捷键) -->
+                <div class="knob-stage" id="knobStage" title="滚动鼠标滚轮或上下拖拽旋钮调节阻值">
+                  <button class="knob-side-btn" id="btnStepDec" title="减小一个步进">−</button>
+
+                  <div class="rotary-knob" id="resKnob" tabindex="0" role="slider" aria-label="阻值调节旋钮">
+                    <svg class="knob-ring-svg" viewBox="0 0 144 144" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="knobArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                          <stop offset="0%" stop-color="#19a36a" />
+                          <stop offset="100%" stop-color="#3ee29b" />
+                        </linearGradient>
+                      </defs>
+                      <!-- 270° 外圈刻度轨道 (r=62, 周长=389.56, 270°=292.17) -->
+                      <circle class="knob-track" cx="72" cy="72" r="62" stroke-dasharray="292.17 389.56" transform="rotate(135 72 72)" />
+                      <circle class="knob-arc" id="knobArc" cx="72" cy="72" r="62" stroke="url(#knobArcGrad)" stroke-dasharray="292.17 389.56" stroke-dashoffset="0" transform="rotate(135 72 72)" />
+                      <!-- 刻度点 -->
+                      <circle class="knob-ticks" cx="72" cy="72" r="54" stroke-dasharray="2 10.56" transform="rotate(135 72 72)" />
+                    </svg>
+
+                    <div class="knob-rotor" id="knobRotor">
+                      <span class="knob-pointer"></span>
+                    </div>
+
+                    <button class="knob-center" id="btnCycleStep" title="点击切换旋钮步进档位">
+                      <small>步进</small>
+                      <strong id="ringStepLabel">1 kΩ</strong>
+                    </button>
+                  </div>
+
+                  <button class="knob-side-btn" id="btnStepInc" title="增加一个步进">+</button>
+                </div>
+
+                <div class="step-pills-row" id="stepPillsRow">
+                  <button class="step-pill" data-step-idx="0">100Ω</button>
+                  <button class="step-pill active" data-step-idx="1">1kΩ</button>
+                  <button class="step-pill" data-step-idx="2">10kΩ</button>
+                  <button class="step-pill" data-step-idx="3">100kΩ</button>
+                </div>
+              </div>
+
+              <div class="direct-set-card classic-presets-card">
+                <div class="card-head-row">
+                  <div class="card-subtitle">经典阻值</div>
+                  <span class="card-tip">常用档位直达</span>
+                </div>
+                <div class="classic-presets-grid" id="classicPresetsGrid">
+                  <button class="classic-preset-btn" data-preset="100">100Ω</button>
+                  <button class="classic-preset-btn" data-preset="200">200Ω</button>
+                  <button class="classic-preset-btn" data-preset="500">500Ω</button>
+                  <button class="classic-preset-btn" data-preset="1000">1kΩ</button>
+                  <button class="classic-preset-btn" data-preset="2000">2kΩ</button>
+                  <button class="classic-preset-btn" data-preset="4700">4.7kΩ</button>
+                  <button class="classic-preset-btn" data-preset="5000">5kΩ</button>
+                  <button class="classic-preset-btn" data-preset="10000">10kΩ</button>
+                  <button class="classic-preset-btn" data-preset="20000">20kΩ</button>
+                  <button class="classic-preset-btn" data-preset="47000">47kΩ</button>
+                  <button class="classic-preset-btn" data-preset="50000">50kΩ</button>
+                  <button class="classic-preset-btn" data-preset="100000">100kΩ</button>
+                  <button class="classic-preset-btn" data-preset="200000">200kΩ</button>
+                  <button class="classic-preset-btn" data-preset="250000">250kΩ</button>
+                  <button class="classic-preset-btn" data-preset="500000">500kΩ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 视图 2: 15 路继电器 I/O 监控 ===================== -->
+        <section id="view-relays" class="view">
+          <div class="subtab-bar">
+            <button class="subtab active" data-subtab="io-matrix">继电器 IO 矩阵</button>
+            <button class="subtab" data-subtab="raw-word">15-bit 控制字直写</button>
+          </div>
+
+          <div class="io-layout">
+            <!-- 左侧两块：RLY1..8 与 RLY9..15 拟物拨动开关面板 -->
+            <div class="io-card">
+              <div class="io-card-title">
+                <span>低位阻值网络 (RLY1 – RLY8)</span>
+                <small>×100Ω / ×1kΩ 1-2-3-3 权码</small>
+              </div>
+              <div class="relay-grid" id="relayGridLow"></div>
+            </div>
+
+            <div class="io-card">
+              <div class="io-card-title">
+                <span>高位阻值网络 (RLY9 – RLY15)</span>
+                <small>×10kΩ 1-2-3-3 / ×100kΩ 1-1-2 权码</small>
+              </div>
+              <div class="relay-grid" id="relayGridHigh"></div>
+            </div>
+
+            <!-- 右侧：4 级十进制阻值贡献胶囊进度条 -->
+            <div class="io-card">
+              <div class="io-card-title">
+                <span>各级串入阻值贡献</span>
+                <small>固定串入 R1 = 100 Ω</small>
+              </div>
+              <div class="decade-bars" id="decadeBars">
+                <div class="pill-bar-row">
+                  <span class="pill-label">×100Ω</span>
+                  <div class="pill-track"><div class="pill-fill" id="bar100" style="width:0%"><span>0</span></div></div>
+                </div>
+                <div class="pill-bar-row">
+                  <span class="pill-label">×1kΩ</span>
+                  <div class="pill-track"><div class="pill-fill" id="bar1k" style="width:11%"><span>1k</span></div></div>
+                </div>
+                <div class="pill-bar-row">
+                  <span class="pill-label">×10kΩ</span>
+                  <div class="pill-track"><div class="pill-fill" id="bar10k" style="width:0%"><span>0</span></div></div>
+                </div>
+                <div class="pill-bar-row">
+                  <span class="pill-label">×100kΩ</span>
+                  <div class="pill-track"><div class="pill-fill" id="bar100k" style="width:0%"><span>0</span></div></div>
+                </div>
+              </div>
+
+              <div class="raw-word-box">
+                <div class="card-subtitle">15-bit 原始控制字直写 (0x0000 – 0x7FFF)</div>
+                <div class="direct-input-row">
+                  <input id="inputRelayWord" type="text" value="0x7FDF" placeholder="0x0000 ~ 0x7FFF" />
+                  <button id="btnApplyWord" class="btn-emerald">写入</button>
+                </div>
+                <div class="quick-word-btns">
+                  <button class="btn-subtle" id="btnAllBypass">全吸合 (100Ω)</button>
+                  <button class="btn-subtle" id="btnAllSeries">全释放 (500kΩ)</button>
+                </div>
+                <div class="word-hint">极性说明：bit=1 吸合旁路（绿色开关），bit=0 释放串入（灰色）</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 视图 3: 工步编排与方案管理 ===================== -->
+        <section id="view-sweep" class="view">
+          <div class="recipe-toolbar panel-card">
+            <div class="recipe-toolbar-left">
+              <span class="panel-title-inline">工步方案</span>
+              <input id="recipeName" type="text" class="recipe-name-input" placeholder="输入工步方案名称" value="新建工步方案" />
+              <button id="btnRecipeNew" class="btn-subtle sm">+ 新建</button>
+              <button id="btnRecipeSave" class="btn-emerald sm">💾 保存方案</button>
+            </div>
+            <div class="recipe-toolbar-right">
+              <button id="btnRecipeImport" class="btn-subtle sm" title="导入 JSON 或 CSV 工步配置">📥 导入</button>
+              <button id="btnRecipeExportJson" class="btn-subtle sm" title="导出完整 JSON 工步配置文件">📤 导出JSON</button>
+              <button id="btnRecipeExportCsv" class="btn-subtle sm" title="导出 Excel 兼容 CSV 工步表">📄 导出CSV</button>
+              <button id="btnRecipeFolder" class="btn-subtle sm" title="打开本地方案保存目录">📂 目录</button>
+            </div>
+          </div>
+
+          <div class="steps-workspace">
+            <!-- 左侧：本地方案库 + 结束策略 + 运行状态 -->
+            <div class="steps-sidebar">
+              <div class="panel-card saved-recipes-card">
+                <div class="panel-title">
+                  <span>已保存工步方案</span>
+                  <small id="savedRecipeCount">0 个</small>
+                </div>
+                <div id="savedRecipeList" class="saved-recipe-list"></div>
+              </div>
+
+              <div class="panel-card recipe-exec-card">
+                <div class="panel-title">运行与结束策略</div>
+
+                <div class="end-action-box">
+                  <div class="field-caption">执行结束行为</div>
+                  <div class="segmented-control" id="endActionControl">
+                    <button type="button" class="seg-btn active" data-end="keep_last">保留最后一步</button>
+                    <button type="button" class="seg-btn" data-end="loop">循环执行</button>
+                  </div>
+                </div>
+
+                <div class="loop-count-row" id="loopCountRow" style="display:none;">
+                  <label>循环轮次（0 = 无限循环）</label>
+                  <input id="recipeLoopCount" type="number" min="0" max="99999" value="0" />
+                </div>
+
+                <label class="switch-inline">
+                  <input type="checkbox" id="sweepLockPanel" checked />
+                  <span>工步运行期间锁定前面板 EC11</span>
+                </label>
+
+                <label class="switch-inline">
+                  <input type="checkbox" id="sweepFollow3d" checked />
+                  <span>启动时联动 3D 视图</span>
+                </label>
+
+                <div class="btn-row" style="margin-top: 4px;">
+                  <button id="btnRunSweep" class="btn-emerald" style="flex:1">▶ 启动工步</button>
+                  <button id="btnStopSweep" class="btn-danger-outline">■ 停止</button>
+                </div>
+
+                <div class="sweep-progress-card">
+                  <div class="sweep-prog-head">
+                    <span id="sweepStatusText">就绪 — 等待启动</span>
+                    <strong id="sweepStepCounter">0 / 0</strong>
+                  </div>
+                  <div class="sweep-bar-track"><div class="sweep-bar-fill" id="sweepBarFill" style="width:0%"></div></div>
+                  <div class="sweep-sub-meta">
+                    <span id="sweepRoundText">轮次：--</span>
+                    <span id="sweepRemainText">保持剩余：--</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右侧：实时阶梯波形预览 + 工步列表编辑器 -->
+            <div class="steps-main">
+              <div class="panel-card step-profile-card">
+                <div class="profile-header">
+                  <span>工步阻值-时间轮廓预览</span>
+                  <small id="sweepTotalTime">共 0 步 ｜ 单轮 0.0 s</small>
+                </div>
+                <svg id="stepProfileSvg" viewBox="0 0 760 116" preserveAspectRatio="none" class="step-profile-svg"></svg>
+              </div>
+
+              <div class="panel-card step-editor-card">
+                <div class="step-editor-head">
+                  <div class="step-editor-actions">
+                    <button id="btnAddStep" class="btn-emerald sm">+ 新增工步</button>
+                    <button id="btnToggleBatch" class="btn-subtle sm">⚡ 批量生成追加</button>
+                    <button id="btnClearSteps" class="btn-danger-outline sm">清空</button>
+                  </div>
+                  <small class="text-muted">支持直接编辑名称、阻值（如 25.5k 或 25500）及保持毫秒数</small>
+                </div>
+
+                <!-- 可折叠批量等差生成条 -->
+                <div id="batchGenBar" class="batch-gen-bar" style="display:none;">
+                  <label>起始(Ω)<input id="sweepStart" type="number" step="100" min="100" max="500000" value="1000" /></label>
+                  <label>终止(Ω)<input id="sweepEnd" type="number" step="100" min="100" max="500000" value="10000" /></label>
+                  <label>步长(Ω)<input id="sweepStep" type="number" step="100" min="100" max="100000" value="1000" /></label>
+                  <label>每步保持(ms)<input id="sweepDwell" type="number" step="50" min="20" max="600000" value="500" /></label>
+                  <button id="btnGenSweepReplace" class="btn-emerald sm">替换生成</button>
+                  <button id="btnGenSweepAppend" class="btn-subtle sm">追加到末尾</button>
+                </div>
+
+                <div class="table-scroll">
+                  <table class="data-table step-edit-table">
+                    <thead>
+                      <tr>
+                        <th style="width: 54px;">步号</th>
+                        <th style="width: 170px;">工步名称</th>
+                        <th style="width: 150px;">目标阻值 (Ω)</th>
+                        <th style="width: 72px;">档位码</th>
+                        <th style="width: 130px;">保持时间 (ms)</th>
+                        <th style="width: 118px;">运行状态</th>
+                        <th style="width: 124px;">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sweepTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 视图 4: 设备配置与系统诊断 ===================== -->
+        <section id="view-config" class="view">
+          <div class="config-layout">
+            <div class="panel-card">
+              <div class="panel-title">板载参数与掉电存储</div>
+              <div class="config-rows">
+                <div class="cfg-row">
+                  <div>
+                    <div class="cfg-name">前面板 EC11 默认步进</div>
+                    <div class="cfg-desc">旋钮每格增量及 ST7735 高亮数字位</div>
+                  </div>
+                  <select id="cfgStepIdx" class="cfg-select">
+                    <option value="0">100 Ω</option>
+                    <option value="1" selected>1 kΩ</option>
+                    <option value="2">10 kΩ</option>
+                    <option value="3">100 kΩ</option>
+                  </select>
+                </div>
+
+                <div class="cfg-row">
+                  <div>
+                    <div class="cfg-name">上电默认阻值模式</div>
+                    <div class="cfg-desc">重新通电后初始化输出的阻值策略</div>
+                  </div>
+                  <select id="cfgBootMode" class="cfg-select">
+                    <option value="0">恢复上次 Flash 保存值</option>
+                    <option value="1">固定输出 1.0 kΩ</option>
+                    <option value="2">固定输出 500.0 kΩ（全释放）</option>
+                  </select>
+                </div>
+
+                <div class="cfg-row">
+                  <div>
+                    <div class="cfg-name">ST7735 屏幕颜色反显</div>
+                    <div class="cfg-desc">0.96" IPS 默认关闭即可正常显示</div>
+                  </div>
+                  <select id="cfgInvert" class="cfg-select">
+                    <option value="0">关闭（正常）</option>
+                    <option value="1">开启（反显）</option>
+                  </select>
+                </div>
+
+                <div class="cfg-row">
+                  <div>
+                    <div class="cfg-name">设备主动事件推送 (EVT_RES_CHANGED)</div>
+                    <div class="cfg-desc">前面板旋钮或串口 Shell 改阻值时实时同步上位机</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="cfgEventPush" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="btn-row" style="margin-top: 16px;">
+                <button id="btnSaveCfgRam" class="btn-subtle">应用到 RAM</button>
+                <button id="btnSaveCfgFlash" class="btn-emerald">应用并写入 Flash</button>
+                <button id="btnFactoryReset" class="btn-danger-outline">恢复出厂默认</button>
+              </div>
+              <div class="flash-meta" id="flashMetaText">Flash 状态：未读取</div>
+            </div>
+
+            <!-- 右侧：环形诊断仪表盘与设备运行信息 -->
+            <div class="panel-card">
+              <div class="panel-title">
+                <span>STM32G474 系统实时诊断</span>
+                <button id="btnRefreshDiag" class="btn-subtle sm">刷新诊断</button>
+              </div>
+
+              <div class="gauges-row">
+                <div class="ring-gauge">
+                  <svg viewBox="0 0 110 110">
+                    <circle cx="55" cy="55" r="44" class="gauge-bg" />
+                    <circle cx="55" cy="55" r="44" class="gauge-arc green" id="gaugeArcClk" stroke-dasharray="276.46" stroke-dashoffset="16" />
+                  </svg>
+                  <div class="gauge-val"><strong id="diagSysClk">168</strong><small>MHz</small></div>
+                  <div class="gauge-cap">系统主频</div>
+                </div>
+
+                <div class="ring-gauge">
+                  <svg viewBox="0 0 110 110">
+                    <circle cx="55" cy="55" r="44" class="gauge-bg" />
+                    <circle cx="55" cy="55" r="44" class="gauge-arc cyan" id="gaugeArcRelays" stroke-dasharray="276.46" stroke-dashoffset="40" />
+                  </svg>
+                  <div class="gauge-val"><strong id="diagRelays">14</strong><small>/15</small></div>
+                  <div class="gauge-cap">继电器吸合</div>
+                </div>
+
+                <div class="ring-gauge">
+                  <svg viewBox="0 0 110 110">
+                    <circle cx="55" cy="55" r="44" class="gauge-bg" />
+                    <circle cx="55" cy="55" r="44" class="gauge-arc green" id="gaugeArcCrc" stroke-dasharray="276.46" stroke-dashoffset="0" />
+                  </svg>
+                  <div class="gauge-val"><strong id="diagCrcStatus">PASS</strong><small id="diagCrcHex">4B37</small></div>
+                  <div class="gauge-cap">硬件 CRC16</div>
+                </div>
+              </div>
+
+              <div class="diag-kv-grid">
+                <div class="kv-cell"><span>设备型号</span><strong id="diagModel">--</strong></div>
+                <div class="kv-cell"><span>固件 / 协议</span><strong id="diagVer">--</strong></div>
+                <div class="kv-cell"><span>芯片 96-bit UID</span><strong id="diagUid">--</strong></div>
+                <div class="kv-cell"><span>Flash 存储页</span><strong id="diagFlash">--</strong></div>
+                <div class="kv-cell"><span>USB RX / TX</span><strong id="diagUsbBytes">0 / 0 B</strong></div>
+                <div class="kv-cell"><span>USB / Shell 丢包</span><strong id="diagDrops">0 / 0 / 0</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 视图 5: 通信报文日志 ===================== -->
+        <section id="view-logs" class="view">
+          <div class="logs-layout">
+            <div class="panel-card raw-debug-bar">
+              <div class="raw-debug-left">
+                <span class="panel-title-inline">原始协议调试</span>
+                <label>CMD(Hex)<input id="rawCmdHex" type="text" value="01" maxlength="4" /></label>
+                <label class="grow">PAYLOAD(Hex 空格分隔)<input id="rawPayloadHex" type="text" placeholder="如 9C 63 00 00" /></label>
+                <button id="btnSendRaw" class="btn-emerald">发送帧</button>
+              </div>
+              <div class="raw-debug-right">
+                <select id="logFilter" class="cfg-select sm">
+                  <option value="ALL">全部方向</option>
+                  <option value="TX">仅发送 TX</option>
+                  <option value="RX">仅接收 RX</option>
+                  <option value="EVT">仅事件 EVT</option>
+                </select>
+                <button id="btnClearLogs" class="btn-subtle sm">清空日志</button>
+              </div>
+            </div>
+
+            <div class="panel-card log-table-card">
+              <div class="table-scroll">
+                <table class="data-table mono-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 100px;">时间</th>
+                      <th style="width: 68px;">方向</th>
+                      <th style="width: 150px;">命令</th>
+                      <th style="width: 58px;">SEQ</th>
+                      <th style="width: 90px;">状态</th>
+                      <th style="width: 220px;">说明</th>
+                      <th>原始帧 (HEX)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="logTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 底部浮层 Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="topology3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

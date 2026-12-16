@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ProgrammableRES 屏幕 UI 操作指南</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142326;
+      --muted: #617174;
+      --paper: #f4f5f0;
+      --card: #fffefa;
+      --line: #dce2dc;
+      --teal: #116b65;
+      --teal-soft: #e1f1eb;
+      --amber: #c27b27;
+      --amber-soft: #fff0d9;
+      --red: #a34942;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--paper);
+      scroll-behavior: smooth;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    a { color: var(--teal); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: #084d49; }
+    code, kbd, pre { font-family: var(--mono); }
+    code { color: #155d58; background: #e8efe9; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .topline { height: 5px; background: linear-gradient(90deg, var(--teal) 0 68%, #bd893e 68% 100%); }
+    .shell { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+
+    header { padding: 48px 0 32px; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--teal); font: 700 11px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 24px; height: 2px; background: var(--amber); }
+    h1 { max-width: 820px; margin: 16px 0 12px; font-size: clamp(32px, 4.6vw, 52px); font-weight: 760; line-height: 1.12; letter-spacing: -.04em; }
+    .lede { max-width: 760px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.85; }
+
+    /* Hero interactive hardware simulator + specs */
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(260px, .62fr); gap: 18px; margin-top: 26px; align-items: stretch; }
+    .sim-card { background: #14191e; border: 1px solid #28363c; border-radius: 12px; padding: 16px 18px 18px; color: #e2e8f0; box-shadow: 0 14px 30px #10221e22; display: flex; flex-direction: column; gap: 14px; }
+    .sim-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #ffffff16; padding-bottom: 10px; font: 11px var(--mono); color: #94a3b8; }
+    .sim-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: #133a29; border: 1px solid #2dc482; color: #3ee29b; font: 700 11px var(--mono); }
+    .sim-pill i { width: 6px; height: 6px; border-radius: 50%; background: #3ee29b; display: inline-block; }
+    .sim-stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px; }
+
+    /* Realistic 0.96" IPS bezel */
+    .lcd-bezel { background: #0a0c0e; border: 2px solid #303942; border-radius: 10px; padding: 10px 12px; box-shadow: inset 0 0 0 1px #000, 0 8px 20px #00000055; display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+    .lcd-bezel canvas { display: block; border-radius: 3px; image-rendering: pixelated; box-shadow: 0 0 0 1px #222930; }
+    .lcd-caption { font: 10px var(--mono); color: #718096; letter-spacing: .06em; }
+
+    /* Virtual EC11 knob controls */
+    .ec11-pad { display: flex; flex-direction: column; gap: 8px; min-width: 172px; }
+    .ec11-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .ec11-btn { cursor: pointer; border: 1px solid #33414d; background: #1f262d; color: #e2e8f0; border-radius: 7px; padding: 8px 10px; font: 600 12px var(--sans); transition: all .12s ease; display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .ec11-btn:hover { border-color: #2dc482; background: #183429; color: #3ee29b; }
+    .ec11-btn:active { transform: translateY(1px); }
+    .ec11-btn.primary { border-color: #2dc482; background: #143b2a; color: #3ee29b; }
+    .ec11-btn.amber { border-color: #b47315; background: #31230c; color: #fbbf24; }
+    .ec11-toggles { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid #ffffff14; }
+    .sim-chip { cursor: pointer; font: 11px var(--mono); padding: 4px 8px; border-radius: 5px; border: 1px solid #33414d; background: #1b2127; color: #94a3b8; }
+    .sim-chip.on { border-color: #2dc482; background: #133a29; color: #3ee29b; }
+    .sim-chip.warn.on { border-color: #f59e0b; background: #3d2a0b; color: #fbbf24; }
+    .sim-hint { font: 11px var(--sans); color: #8c98a4; text-align: center; }
+
+    .connect-card { padding: 17px 19px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: flex; flex-direction: column; justify-content: space-between; }
+    .card-label { margin: 0 0 11px; color: var(--muted); font: 700 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .settings { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; margin: 0; font-size: 13px; }
+    .settings dt { color: var(--muted); }
+    .settings dd { margin: 0; text-align: right; font: 600 12px var(--mono); color: var(--ink); }
+    .settings dd.hi { color: var(--teal); }
+    .compat-badge { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--teal-soft); border: 1px solid #b5dcd1; color: #154e49; font-size: 12px; line-height: 1.7; }
+
+    .layout { display: grid; grid-template-columns: 198px minmax(0, 1fr); gap: 34px; align-items: start; padding: 12px 0 70px; }
+    nav { position: sticky; top: 22px; padding: 16px 0; border-top: 1px solid var(--line); }
+    .nav-title { margin: 0 0 10px; color: var(--muted); font: 700 10px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    nav a { display: block; padding: 7px 10px; border-left: 2px solid transparent; color: #4d6061; font-size: 12px; text-decoration: none; }
+    nav a:hover { border-left-color: var(--teal); background: #e8eee8; color: var(--ink); }
+    main { min-width: 0; }
+    section { padding: 28px 0 32px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+    section:first-child { border-top: 0; }
+    .section-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; }
+    .section-num { color: var(--amber); font: 700 12px var(--mono); }
+    h2 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
+    h3 { margin: 0 0 8px; font-size: 14px; color: var(--teal); }
+    p { color: #526364; font-size: 13px; line-height: 1.85; }
+    .intro { margin: -4px 0 16px; }
+
+    /* Screen preview cards */
+    .preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 16px; }
+    .preview-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .preview-card.wide { grid-column: 1 / -1; }
+    .preview-top { padding: 16px; background: linear-gradient(180deg, #1a2127 0%, #12171c 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+    .preview-top.dual { flex-direction: row; flex-wrap: wrap; gap: 18px; }
+    .preview-cap { font: 11px var(--mono); color: #94a3b8; }
+    .preview-body { padding: 14px 16px; }
+    .preview-body h3 { margin: 0 0 6px; font-size: 14px; color: var(--ink); }
+
+    /* Callout legend pills */
+    .legend-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+    .legend-list li { font-size: 12px; line-height: 1.65; color: #4a5b5c; display: flex; gap: 8px; align-items: flex-start; }
+    .num-dot { flex: 0 0 auto; width: 19px; height: 19px; border-radius: 50%; background: var(--teal); color: #fff; font: 700 11px/19px var(--mono); text-align: center; margin-top: 1px; }
+    .num-dot.amber { background: var(--amber); }
+
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .step, .info-card { padding: 14px 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+    .step-index { display: block; margin-bottom: 6px; color: var(--amber); font: 700 11px var(--mono); }
+    .step p, .info-card p { margin: 5px 0 0; font-size: 12px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.75; }
+    th, td { padding: 10px 13px; border-bottom: 1px solid #e8ebe5; text-align: left; vertical-align: top; }
+    th { background: #edf1e9; color: #526365; font: 700 11px var(--mono); letter-spacing: .04em; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td:first-child { font-weight: 700; color: var(--teal); white-space: nowrap; }
+
+    .callout { margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--amber); border-radius: 0 6px 6px 0; background: var(--amber-soft); color: #654819; font-size: 12px; line-height: 1.8; }
+    .callout.green { border-color: var(--teal); background: var(--teal-soft); color: #204c45; }
+
+    .swatch-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .swatch { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; align-items: center; gap: 10px; }
+    .swatch-box { width: 26px; height: 26px; border-radius: 6px; border: 1px solid #00000022; flex: 0 0 auto; }
+    .swatch-info b { display: block; font-size: 12px; }
+    .swatch-info span { font: 11px var(--mono); color: var(--muted); }
+
+    .flow-wrap { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    kbd { padding: 2px 6px; border: 1px solid #cdd6cf; border-bottom-width: 2px; border-radius: 4px; background: #f3f5f0; color: #374b49; font-size: 11px; }
+
+    footer { display: flex; justify-content: space-between; gap: 20px; padding: 18px 0 32px; border-top: 1px solid var(--line); color: var(--muted); font: 11px var(--mono); }
+
+    @media (max-width: 900px) {
+      .hero-grid, .preview-grid, .legend-list, .info-grid { grid-template-columns: 1fr; }
+      .steps, .swatch-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 28px, 640px); }
+      .layout { display: block; padding-top: 0; }
+      nav { position: static; display: flex; gap: 4px; overflow-x: auto; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .nav-title { display: none; }
+      nav a { flex: 0 0 auto; padding: 6px 9px; border-left: 0; border-bottom: 2px solid transparent; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topline"></div>
+
+  <div class="shell">
+    <header>
+      <div class="eyebrow">ProgrammableRES · STM32G474 + SCGUI 16-bit DMA</div>
+      <h1>板载屏幕 UI 操作指南</h1>
+      <p class="lede">
+        本指南对应最新 <strong>SCGUI 翡翠绿工业暗色 + 4 图标斜切启动台</strong>固件（<code>APP_CFG_VERSION = v2</code>）。
+        页面内嵌 <strong>1:1 像素级 160×80 交互模拟器</strong>与全部 5 个实机画面预览，可直接点击下方虚拟旋钮提前体验全部操作逻辑。
+      </p>
+
+      <div class="hero-grid">
+        <!-- Interactive Hardware Simulator -->
+        <div class="sim-card">
+          <div class="sim-head">
+            <span>LIVE SIMULATOR · 0.96" IPS 160×80 (3× 清晰预览)</span>
+            <span class="sim-pill"><i></i><span id="sim-page-tag">主调阻界面</span></span>
+          </div>
+          <div class="sim-stage">
+            <div class="lcd-bezel">
+              <canvas id="sim-canvas" width="480" height="240"></canvas>
+              <div class="lcd-caption">ST7735S · 160×80 RGB565 · 4bpp AA</div>
+            </div>
+            <div class="ec11-pad">
+              <div class="ec11-row">
+                <button class="ec11-btn" id="btn-ccw" title="左旋 / 上移 / 减小">↺ 逆时针 -</button>
+                <button class="ec11-btn" id="btn-cw" title="右旋 / 下移 / 增大">↻ 顺时针 +</button>
+              </div>
+              <div class="ec11-row">
+                <button class="ec11-btn primary" id="btn-short">短按（确认/切位）</button>
+                <button class="ec11-btn amber" id="btn-long">长按（启动台/返回）</button>
+              </div>
+              <div class="ec11-toggles">
+                <button class="sim-chip" id="tog-usb">USB 联机</button>
+                <button class="sim-chip warn" id="tog-lock">面板锁定</button>
+                <button class="sim-chip" id="tog-inv">颜色反显</button>
+                <button class="sim-chip" id="btn-reset-sim">复位默认</button>
+              </div>
+              <div class="sim-hint" id="sim-status">默认开机 500.0 kΩ · 00/15 吸合（零功耗）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hardware & Compatibility Summary -->
+        <div class="connect-card">
+          <div>
+            <p class="card-label">Display &amp; Firmware Profile</p>
+            <dl class="settings">
+              <dt>显示面板</dt><dd>0.96" ST7735S IPS</dd>
+              <dt>逻辑分辨率</dt><dd>160 × 80 (横屏)</dd>
+              <dt>图形引擎</dt><dd class="hi">SCGUI + 16-bit DMA</dd>
+              <dt>字体渲染</dt><dd>4bpp 抗锯齿 (3 套)</dd>
+              <dt>默认开机阻值</dt><dd class="hi">500.0 kΩ (0/15 吸合)</dd>
+              <dt>输入器件</dt><dd>EC11 旋转编码器</dd>
+              <dt>参数掉电保存</dt><dd>末页 Flash + CRC16</dd>
+            </dl>
+          </div>
+          <div class="compat-badge">
+            <strong>上位机兼容性结论：无需修改！</strong><br>
+            本次仅升级下位机本地 UI 与出厂默认开机阻值（500kΩ），USB 二进制协议 V1.0 的全部 16 条命令、配置字段与 <code>EVT_RES_CHANGED</code> 推送格式保持 100% 兼容，旧版上位机直接即插即用。
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav>
+        <div class="nav-title">目录导航</div>
+        <a href="#sec-boot">01 · 开机默认与交互总览</a>
+        <a href="#sec-main">02 · 主调阻界面详解</a>
+        <a href="#sec-hub">03 · 4 图标斜切启动台</a>
+        <a href="#sec-presets">04 · 快捷阻值预设页</a>
+        <a href="#sec-menu">05 · 功能设置菜单页</a>
+        <a href="#sec-relays">06 · 15 路继电器矩阵页</a>
+        <a href="#sec-gestures">07 · EC11 手势速查表</a>
+        <a href="#sec-sync">08 · 上位机与串口协同</a>
+      </nav>
+
+      <main>
+        <!-- Section 01 -->
+        <section id="sec-boot">
+          <div class="section-head">
+            <span class="section-num">01</span>
+            <h2>开机默认行为与页面导航架构</h2>
+          </div>
+          <p class="intro">
+            新固件（<code>APP_CFG_VERSION = 0x0002</code>）将出厂默认开机模式设为 <strong>500.0 kΩ（全继电器释放）</strong>。
+            由于本板 15 路继电器采用“释放=电阻串入、吸合=电阻旁路”的常闭串联拓扑，开机保持 500kΩ 时 15 路线圈电流为 <strong>0 mA</strong>，可显著降低待机发热与电源冲击。
+          </p>
+
+          <div class="flow-wrap">
+            <svg viewBox="0 0 860 198" width="100%" style="display:block;min-width:640px;">
+              <defs>
+                <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#116b65"/>
+                </marker>
+                <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27b27"/>
+                </marker>
+              </defs>
+              <!-- Boot badge -->
+              <rect x="10" y="70" width="94" height="54" rx="8" fill="#e1f1eb" stroke="#116b65" stroke-width="1.5"/>
+              <text x="57" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#116b65">上电启动</text>
+              <text x="57" y="110" text-anchor="middle" font-size="11" fill="#466561" font-family="Consolas">500.0 kΩ</text>
+
+              <!-- Arrow Boot -> Main -->
+              <line x1="104" y1="97" x2="146" y2="97" stroke="#116b65" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+
+              <!-- Main Screen -->
+              <rect x="150" y="54" width="166" height="86" rx="10" fill="#162226" stroke="#2dc482" stroke-width="2"/>
+              <text x="233" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#eef2f6">主调阻界面</text>
+              <text x="233" y="97" text-anchor="middle" font-size="11" fill="#3ee29b" font-family="Consolas">UI_PAGE_MAIN</text>
+              <text x="233" y="117" text-anchor="middle" font-size="11" fill="#94a3b8">旋转调阻 · 短按切步进位</text>
+              <text x="233" y="131" text-anchor="middle" font-size="10" fill="#fbbf24">长按进入启动台</text>
+
+              <!-- Bidirectional Main <-> Hub -->
+              <path d="M 316 84 C 350 84, 360 84, 392 84" fill="none" stroke="#c27b27" stroke-width="1.8" marker-end="url(#arr-amber)"/>
+              <text x="354" y="75" text-anchor="middle" font-size="11" font-weight="700" fill="#c27b27">长按</text>
+              <path d="M 392 110 C 360 110, 350 110, 316 110" fill="none" stroke="#116b65" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-teal)"/>
+              <text x="354" y="130" text-anchor="middle" font-size="10" fill="#116b65">选阻值 / 长按</text>
+
+              <!-- 4-Tile Hub -->
+              <rect x="396" y="48" width="176" height="98" rx="10" fill="#162226" stroke="#38bdf8" stroke-width="2"/>
+              <text x="484" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#eef2f6">4 图标斜切启动台</text>
+              <text x="484" y="90" text-anchor="middle" font-size="11" fill="#38bdf8" font-family="Consolas">UI_PAGE_HUB</text>
+              <text x="484" y="110" text-anchor="middle" font-size="11" fill="#94a3b8">旋转循环切换 4 枚卡片</text>
+              <text x="484" y="128" text-anchor="middle" font-size="11" fill="#3ee29b">短按 OK 进入对应页面</text>
+
+              <!-- Branches to 3 subpages -->
+              <path d="M 572 72 C 606 72, 608 32, 646 32" fill="none" stroke="#116b65" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+              <line x1="572" y1="97" x2="646" y2="97" stroke="#116b65" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+              <path d="M 572 122 C 606 122, 608 162, 646 162" fill="none" stroke="#116b65" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+
+              <!-- Subpage 1: Presets -->
+              <rect x="650" y="10" width="198" height="44" rx="8" fill="#fffefa" stroke="#0284c7" stroke-width="1.5"/>
+              <text x="749" y="29" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">快捷阻值 (100Ω ~ 500kΩ)</text>
+              <text x="749" y="45" text-anchor="middle" font-size="10" fill="#617174">短按应用并回主屏 · 长按回启动台</text>
+
+              <!-- Subpage 2: Settings -->
+              <rect x="650" y="75" width="198" height="44" rx="8" fill="#fffefa" stroke="#116b65" stroke-width="1.5"/>
+              <text x="749" y="94" text-anchor="middle" font-size="12" font-weight="700" fill="#116b65">功能设置 (保存/默认/反显/出厂)</text>
+              <text x="749" y="110" text-anchor="middle" font-size="10" fill="#617174">短按执行/切换 · 长按回启动台</text>
+
+              <!-- Subpage 3: Relays -->
+              <rect x="650" y="140" width="198" height="44" rx="8" fill="#fffefa" stroke="#c27b27" stroke-width="1.5"/>
+              <text x="749" y="159" text-anchor="middle" font-size="12" font-weight="700" fill="#a16207">15 路继电器实时矩阵</text>
+              <text x="749" y="175" text-anchor="middle" font-size="10" fill="#617174">旋转实时调阻观察 · 按下回启动台</text>
+            </svg>
+          </div>
+
+          <div class="swatch-grid">
+            <div class="swatch"><div class="swatch-box" style="background:#2dc482"></div><div class="swatch-info"><b>工业翡翠绿</b><span>#2DC482 运行/吸合/OK</span></div></div>
+            <div class="swatch"><div class="swatch-box" style="background:#f59e0b"></div><div class="swatch-info"><b>琥珀黄</b><span>#F59E0B 步进光标/锁定</span></div></div>
+            <div class="swatch"><div class="swatch-box" style="background:#38bdf8"></div><div class="swatch-info"><b>冰蓝青</b><span>#38BDF8 HEX/数据值</span></div></div>
+            <div class="swatch"><div class="swatch-box" style="background:#1f242a"></div><div class="swatch-info"><b>深炭灰卡片</b><span>#1F242A 暗色面板基底</span></div></div>
+          </div>
+        </section>
+
+        <!-- Section 02: Main Screen -->
+        <section id="sec-main">
+          <div class="section-head">
+            <span class="section-num">02</span>
+            <h2>主调阻界面（<code>UI_PAGE_MAIN</code>）</h2>
+          </div>
+          <p class="intro">
+            开机直达主调阻界面，一屏整合「大字阻值读数 + 步进位指示 + 量程进度条 + 15 路继电器状态 + USB/锁定状态徽章」。
+          </p>
+
+          <div class="preview-grid">
+            <div class="preview-card wide">
+              <div class="preview-top dual">
+                <div class="lcd-bezel">
+                  <canvas id="pv-main-500k" width="320" height="160"></canvas>
+                  <div class="lcd-caption">开机默认态：500.0 kΩ · 00/15 全释放 · 本地运行</div>
+                </div>
+                <div class="lcd-bezel">
+                  <canvas id="pv-main-25k" width="320" height="160"></canvas>
+                  <div class="lcd-caption">工作联机态：025.5 kΩ · 10/15 吸合 · USB 已连接</div>
+                </div>
+              </div>
+              <div class="preview-body">
+                <h3>界面元素说明</h3>
+                <ul class="legend-list">
+                  <li><span class="num-dot">1</span><span><strong>顶栏状态徽章</strong>：无操作时自动展示 <code>运行</code>（本地）、<code>USB</code>（亮绿=上位机已连，冰蓝=仅枚举）或琥珀色 <code>锁定</code>；保存/应用时弹出 1.2 秒 Toast 提示（如 <code>已载入</code>、<code>保存成功</code>）。</span></li>
+                  <li><span class="num-dot">2</span><span><strong>24px 等宽阻值主读数</strong>：格式 <code>XXX.X kΩ</code>，前导零自动暗灰弱化，当前选中的步进数字位以<strong>亮翡翠绿 + 下方琥珀色圆角下划线</strong>双重高亮。</span></li>
+                  <li><span class="num-dot">3</span><span><strong>翡翠渐变量程条</strong>：位于读数卡片底部，按 <code>100Ω ~ 500kΩ</code> 线性百分比实时伸缩。</span></li>
+                  <li><span class="num-dot">4</span><span><strong>右侧双参数胶囊</strong>：上方琥珀胶囊显示当前步进档位（<code>100Ω</code> / <code>1kΩ</code> / <code>10kΩ</code> / <code>100kΩ</code>），下方翡翠胶囊显示当前吸合继电器路数（<code>00/15</code> ~ <code>15/15</code>）。</span></li>
+                  <li><span class="num-dot amber">5</span><span><strong>底部 15 路实时遥测条</strong>：右侧冰蓝字实时展示 15-bit 控制字（如 <code>0x7D9A</code>），下方 15 颗圆角指示灯从左到右对应 <code>RLY1 ~ RLY15</code>，亮翡翠=吸合旁路，暗灰=释放串入。</span></li>
+                  <li><span class="num-dot amber">6</span><span><strong>EC11 操作</strong>：旋转按当前步进增减阻值；<strong>短按</strong>循环切换步进位；<strong>长按</strong>打开 4 图标启动台。</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 03: 4-Tile Hub -->
+        <section id="sec-hub">
+          <div class="section-head">
+            <span class="section-num">03</span>
+            <h2>4 图标斜切启动台（<code>UI_PAGE_HUB</code>）</h2>
+          </div>
+          <p class="intro">
+            在主调阻界面<strong>长按旋钮</strong>进入启动台。4 枚斜切倒角渐变大图标卡片直观对应设备的全部核心功能，旋转编码器即可快速切换并一键进入。
+          </p>
+
+          <div class="preview-grid">
+            <div class="preview-card wide">
+              <div class="preview-top dual">
+                <div class="lcd-bezel">
+                  <canvas id="pv-hub-0" width="320" height="160"></canvas>
+                  <div class="lcd-caption">选中第 1 项「阻值控制」· 500kΩ 全释放暗灰棋盘</div>
+                </div>
+                <div class="lcd-bezel">
+                  <canvas id="pv-hub-2" width="320" height="160"></canvas>
+                  <div class="lcd-caption">选中第 3 项「功能设置」· 25.5kΩ 实时 5×3 亮灯</div>
+                </div>
+              </div>
+              <div class="preview-body">
+                <h3>4 枚功能卡片与底部 Dock 栏说明</h3>
+                <div class="steps" style="margin-top:10px;">
+                  <div class="step">
+                    <span class="step-index">TILE 1 · 亮蓝</span>
+                    <h3>阻值控制</h3>
+                    <p>对角可调电阻图标，短按返回大字主调阻界面。</p>
+                  </div>
+                  <div class="step">
+                    <span class="step-index">TILE 2 · 冰青</span>
+                    <h3>快捷阻值</h3>
+                    <p>三段滑块图标，进入 7 档常用阻值一键预设列表。</p>
+                  </div>
+                  <div class="step">
+                    <span class="step-index">TILE 3 · 翡翠</span>
+                    <h3>功能设置</h3>
+                    <p>精密齿轮图标，管理 Flash 保存、开机默认、反显开关与恢复出厂。</p>
+                  </div>
+                  <div class="step">
+                    <span class="step-index">TILE 4 · 琥珀</span>
+                    <h3>继电器图</h3>
+                    <p>继电器触点线圈图标，查看 15 路矩阵并支持旋钮实时调阻。</p>
+                  </div>
+                </div>
+                <ul class="legend-list" style="margin-top:14px;">
+                  <li><span class="num-dot">1</span><span><strong>左上角 6px 斜切倒角 + 亮翡翠 <code>┌</code> 角标</strong>：选中卡片全亮并带白色高亮边框及翡翠焦点角标，未选中卡片略微降暗以突出当前焦点。</span></li>
+                  <li><span class="num-dot">2</span><span><strong>底部 Dock 键帽栏</strong>：左侧翡翠 <code>[OK]</code> 表示短按确认，中间标题卡随焦点同步变色显示中文名称，右侧 <code>&lt;</code> <code>&gt;</code> 提示左右旋转切换。</span></li>
+                  <li><span class="num-dot amber">3</span><span><strong>右下角 5×3 迷你棋盘格</strong>：并非装饰图，而是 <strong>15 路继电器实时微缩矩阵</strong>（3 行 × 5 列 = RLY1~15），500kΩ 全释放时呈深炭棋盘格，有继电器吸合时即时点亮翡翠/冰蓝格子。</span></li>
+                  <li><span class="num-dot amber">4</span><span><strong>循环切换与快捷退出</strong>：旋转旋钮在 4 枚图标间循环滚动（首尾相接）；任意时刻<strong>长按</strong>直接返回主调阻界面。</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 04: Presets -->
+        <section id="sec-presets">
+          <div class="section-head">
+            <span class="section-num">04</span>
+            <h2>快捷阻值预设页（<code>UI_PAGE_PRESETS</code>）</h2>
+          </div>
+          <p class="intro">
+            内置 7 个实验室最常用标称阻值（<code>100Ω</code>、<code>1.0kΩ</code>、<code>10.0kΩ</code>、<code>50.0kΩ</code>、<code>100kΩ</code>、<code>250kΩ</code>、<code>500kΩ</code>），免去逐位旋转，一步到位。
+          </p>
+
+          <div class="preview-grid">
+            <div class="preview-card">
+              <div class="preview-top">
+                <div class="lcd-bezel">
+                  <canvas id="pv-presets" width="320" height="160"></canvas>
+                  <div class="lcd-caption">3 行圆角列表 · 右侧实时滚动条</div>
+                </div>
+              </div>
+              <div class="preview-body">
+                <h3>操作方式</h3>
+                <p>
+                  旋转旋钮上下浏览列表，选中行左侧带<strong>琥珀色焦点竖条</strong>与翡翠边框；若某档位与当前实际输出一致，右侧自动亮起翡翠 <code>当前</code> 徽章。
+                  短按立即生效并跳转回主屏，顶栏提示 <code>已应用</code>，同时自动通过 USB 上报 <code>EVT_RES_CHANGED</code>。
+                </p>
+              </div>
+            </div>
+
+            <div class="preview-card">
+              <div class="preview-top">
+                <div class="lcd-bezel">
+                  <canvas id="pv-presets-500k" width="320" height="160"></canvas>
+                  <div class="lcd-caption">滚动至底部：500kΩ「当前」徽章与「返回」</div>
+                </div>
+              </div>
+              <div class="preview-body">
+                <h3>一键全释放技巧</h3>
+                <p>
+                  实验结束需要长时间待机时，可进入快捷阻值选择 <code>500kΩ</code>，15 路继电器将一次性全部释放，线圈零功耗；
+                  选中末项 <code>返回</code> 短按，或任意位置<strong>长按</strong>，即可返回 4 图标启动台。
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 05: Settings Menu -->
+        <section id="sec-menu">
+          <div class="section-head">
+            <span class="section-num">05</span>
+            <h2>功能设置菜单（<code>UI_PAGE_MENU</code>）</h2>
+          </div>
+          <p class="intro">
+            提供 Flash 掉电保存、开机默认策略、IPS 颜色反显拨动开关与一键恢复出厂设置，全部配置经硬件 CRC-16/MODBUS 校验写入 STM32G474 内部 Flash 末页。
+          </p>
+
+          <div class="preview-grid">
+            <div class="preview-card">
+              <div class="preview-top">
+                <div class="lcd-bezel">
+                  <canvas id="pv-menu-1" width="320" height="160"></canvas>
+                  <div class="lcd-caption">菜单前 3 项：快捷阻值 / 保存当前 / 开机默认</div>
+                </div>
+              </div>
+              <div class="preview-body">
+                <h3>保存当前 &amp; 开机默认</h3>
+                <p>
+                  <strong>保存当前</strong>：将当前输出阻值与配置写入 Flash，成功时翻转板载 LED 并在顶栏显示 <code>保存成功</code>。<br>
+                  <strong>开机默认</strong>：短按在 <code>上次</code> / <code>1kΩ</code> / <code>500k</code> 三种模式间循环切换并自动保存（出厂默认 <code>500k</code>）。
+                </p>
+              </div>
+            </div>
+
+            <div class="preview-card">
+              <div class="preview-top">
+                <div class="lcd-bezel">
+                  <canvas id="pv-menu-2" width="320" height="160"></canvas>
+                  <div class="lcd-caption">菜单后 3 项：继电器图 / 颜色反显 Toggle / 恢复出厂</div>
+                </div>
+              </div>
+              <div class="preview-body">
+                <h3>颜色反显 &amp; 恢复出厂</h3>
+                <p>
+                  <strong>颜色反显</strong>：采用 SCGUI 原生抗锯齿 Toggle 拨动开关，默认关闭（深色 IPS 正常显示），切换立即生效并保存。<br>
+                  <strong>恢复出厂</strong>：将所有参数复位为 <code>500.0 kΩ</code>、步进 <code>1kΩ</code>、开机默认 <code>500k</code>、反显关闭，并写入 Flash。
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 06: Relay Matrix -->
+        <section id="sec-relays">
+          <div class="section-head">
+            <span class="section-num">06</span>
+            <h2>15 路继电器实时矩阵（<code>UI_PAGE_RELAYS</code>）</h2>
+          </div>
+          <p class="intro">
+            用于硬件调试、校验 <code>1-2-3-3 / 1-1-2</code> 权码分配以及观察每一路继电器（<code>CTRL_1 ~ CTRL_15</code>）的实时通断状态。
+          </p>
+
+          <div class="preview-grid">
+            <div class="preview-card wide">
+              <div class="preview-top dual">
+                <div class="lcd-bezel">
+                  <canvas id="pv-relays-500k" width="320" height="160"></canvas>
+                  <div class="lcd-caption">500.0 kΩ：HEX 0x0000 · CODE 4999 · 全串入（0 吸合）</div>
+                </div>
+                <div class="lcd-bezel">
+                  <canvas id="pv-relays-25k" width="320" height="160"></canvas>
+                  <div class="lcd-caption">25.5 kΩ：HEX 0x7D9A · CODE 0254 · 10 路旁路吸合</div>
+                </div>
+              </div>
+              <div class="preview-body">
+                <h3>调试与实时调阻</h3>
+                <ul class="legend-list">
+                  <li><span class="num-dot">1</span><span><strong>双遥测胶囊</strong>：左侧显示 15-bit 控制字 <code>HEX 0xXXXX</code>（<code>bit0=RLY1 .. bit14=RLY15</code>），右侧显示档位码 <code>CODE 0000~4999</code>（公式：<code>R = 100 + CODE × 100 Ω</code>）。</span></li>
+                  <li><span class="num-dot">2</span><span><strong>15 格矩阵</strong>：上行 <code>1 ~ 8</code>、下行 <code>9 ~ 15</code>。亮翡翠圆角格表示继电器<strong>吸合旁路</strong>（GPIO=1），暗炭格表示<strong>释放串入</strong>（GPIO=0）。</span></li>
+                  <li><span class="num-dot amber">3</span><span><strong>边旋边看</strong>：在此页面直接旋转 EC11 编码器即可按当前步进实时调阻，同时肉眼观察矩阵中各路继电器的切换动作与右下角实时阻值。</span></li>
+                  <li><span class="num-dot amber">4</span><span><strong>快速返回</strong>：短按或长按编码器立即返回 4 图标启动台。</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 07: Gesture Table -->
+        <section id="sec-gestures">
+          <div class="section-head">
+            <span class="section-num">07</span>
+            <h2>EC11 编码器全页面手势速查表</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>所在页面</th>
+                  <th>旋转编码器（顺 / 逆时针）</th>
+                  <th>短按编码器（&lt; 600 ms）</th>
+                  <th>长按编码器（≥ 600 ms）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>主调阻界面</td>
+                  <td>按当前步进档位增 / 减阻值（100Ω ~ 500kΩ）</td>
+                  <td>循环切换步进位：<code>100Ω → 1kΩ → 10kΩ → 100kΩ</code></td>
+                  <td>打开 <strong>4 图标斜切启动台</strong></td>
+                </tr>
+                <tr>
+                  <td>4 图标启动台</td>
+                  <td>在 4 枚斜切图标间循环移动焦点</td>
+                  <td><code>OK</code> 进入当前高亮的功能页面</td>
+                  <td>快速返回主调阻界面</td>
+                </tr>
+                <tr>
+                  <td>快捷阻值预设</td>
+                  <td>上下滚动 7 档预设 + 返回项</td>
+                  <td>应用选中阻值并跳回主屏（或返回）</td>
+                  <td>返回 4 图标启动台</td>
+                </tr>
+                <tr>
+                  <td>功能设置菜单</td>
+                  <td>上下滚动 7 项系统配置</td>
+                  <td>执行保存 / 切换默认 / 拨动反显开关 / 进子页</td>
+                  <td>返回 4 图标启动台</td>
+                </tr>
+                <tr>
+                  <td>15 路继电器图</td>
+                  <td>按当前步进实时调阻，同步观察 15 路通断</td>
+                  <td>返回 4 图标启动台</td>
+                  <td>返回 4 图标启动台</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout">
+            <strong>面板锁定状态（<code>LOCK</code> / <code>锁定</code>）：</strong>
+            当上位机发送 <code>CMD_SET_PANEL_LOCK(1)</code> 后，屏幕会自动退回主调阻界面并在顶栏显示琥珀色 <code>锁定</code> 徽章，此时所有本地旋钮与按键输入均被忽略，防止自动测试工步执行期间误触。解除锁定后自动恢复本地控制。
+          </div>
+        </section>
+
+        <!-- Section 08: Host & Shell Sync -->
+        <section id="sec-sync">
+          <div class="section-head">
+            <span class="section-num">08</span>
+            <h2>上位机与 CherrySH 协同兼容性说明</h2>
+          </div>
+          <div class="info-grid">
+            <div class="info-card">
+              <h3>上位机（ProgrammableRES Studio）无需任何修改</h3>
+              <p>
+                本次固件升级仅改变板载 SCGUI 界面呈现与默认开机阻值（<code>500kΩ</code>）。USB CDC 协议 V1.0 的帧头、硬件 CRC-16/MODBUS、16 条命令码及配置字段（<code>step_idx / boot_mode / saved_ohm / invert_color</code>）完全不变；上位机原本就支持 <code>boot_mode = 2 (500kΩ 全释放)</code>，可直接联机使用。
+              </p>
+            </div>
+            <div class="info-card">
+              <h3>三端实时双向同步</h3>
+              <p>
+                在板载旋钮修改阻值或选择快捷预设后，固件会立即通过 USB 推送 <code>EVT_RES_CHANGED(SRC=PANEL)</code>，上位机仪表盘与继电器拓扑图毫秒级同步；反之，通过上位机工步或 USART1 CherrySH（<code>res 25.5k</code>）改阻时，板载屏幕（含主屏与启动台 5×3 棋盘格）也会立刻局部刷新。
+              </p>
+            </div>
+          </div>
+          <div class="callout green">
+            <strong>小提示：</strong>
+            如果设备上一次在旧固件下开启过「颜色反显」并保存到 Flash，刷入本次 <code>v2</code> 新固件后，由于 <code>APP_CFG_VERSION</code> 已自动升级为 <code>2</code>，首次上电会自动载入干净的 <strong>500.0 kΩ + 正常深色 IPS 显示</strong>，无需手动恢复出厂。
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      <span>ProgrammableRES · STM32G474CBT6 · SCGUI + ST7735 16-bit DMA</span>
+      <span>文档与固件源码同步核对（User/ui/ui.c · User/app/app_storage.c）</span>
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* ========================================================================
+     * 精确复刻下位机 15 路继电器权码算法 (prog_res.c: 1-2-3-3 & 1-1-2)
+     * ======================================================================== */
+    const PRES_MIN = 100;
+    const PRES_MAX = 500000;
+    const WEIGHTS_1233 = [1, 2, 3, 3];
+    const WEIGHTS_112  = [1, 1, 2];
+
+    function encodeDigit(d, weights) {
+      let bestMask = 0;
+      let bestBits = 99;
+      const n = weights.length;
+      for (let m = 0; m < (1 << n); m++) {
+        let sum = 0, cnt = 0;
+        for (let i = 0; i < n; i++) {
+          if (m & (1 << i)) { sum += weights[i]; cnt++; }
+        }
+        if (sum === d && cnt < bestBits) {
+          bestBits = cnt;
+          bestMask = m;
+        }
+      }
+      /* 0=串入(未旁路), 1=吸合旁路 -> 取反 */
+      return ((~bestMask) & ((1 << n) - 1));
+    }
+
+    function calcControlWord(ohm) {
+      const code = Math.max(0, Math.min(4999, Math.round((ohm - 100) / 100)));
+      const d100  = code % 10;
+      const d1k   = Math.floor(code / 10) % 10;
+      const d10k  = Math.floor(code / 100) % 10;
+      const d100k = Math.floor(code / 1000) % 10;
+      const b0 = encodeDigit(d100, WEIGHTS_1233);
+      const b1 = encodeDigit(d1k, WEIGHTS_1233);
+      const b2 = encodeDigit(d10k, WEIGHTS_1233);
+      const b3 = encodeDigit(d100k, WEIGHTS_112);
+      return (b0) | (b1 << 4) | (b2 << 8) | (b3 << 12);
+    }
+
+    function countOn(word) {
+      let c = 0;
+      for (let i = 0; i < 15; i++) if (word & (1 << i)) c++;
+      return c;
+    }
+
+    /* ========================================================================
+     * 与固件 User/ui/ui.c 1:1 对应的 160x80 SCGUI 像素级渲染引擎
+     * ======================================================================== */
+    const COL = {
+      bg:       "#121518",
+      header:   "#1b2026",
+      card:     "#1f242a",
+      cardSel:  "#162f26",
+      border:   "#2c333b",
+      borderEm: "#256d4e",
+      emerald:  "#2dc482",
+      emHi:     "#3ee29b",
+      emDk:     "#133a29",
+      cyan:     "#38bdf8",
+      amber:    "#f59e0b",
+      amberDk:  "#3d2a0b",
+      amberBd:  "#6b4e16",
+      red:      "#ef4444",
+      redDk:    "#3e1212",
+      text:     "#eef2f6",
+      muted:    "#8c98a4",
+      dim:      "#45505c",
+      track:    "#252b33",
+      pillOff:  "#3a434e",
+      chkA:     "#252b33",
+      chkB:     "#1a1f25",
+      tiles: [
+        ["#2998ff", "#0c5ec4"],
+        ["#18b8f8", "#046ca8"],
+        ["#3ee29b", "#128b56"],
+        ["#fbbf24", "#c46c08"]
+      ]
+    };
+
+    const STEP_VALS   = [100, 1000, 10000, 100000];
+    const STEP_LABELS = ["100Ω", "1kΩ", "10kΩ", "100kΩ"];
+    const HUB_NAMES   = ["阻值控制", "快捷阻值", "功能设置", "继电器图"];
+    const PRESETS     = [
+      { label: "100Ω",   ohm: 100 },
+      { label: "1.0kΩ",  ohm: 1000 },
+      { label: "10.0kΩ", ohm: 10000 },
+      { label: "50.0kΩ", ohm: 50000 },
+      { label: "100kΩ",  ohm: 100000 },
+      { label: "250kΩ",  ohm: 250000 },
+      { label: "500kΩ",  ohm: 500000 },
+      { label: "返回",   ohm: 0 }
+    ];
+    const BOOT_NAMES = ["上次", "1kΩ", "500k"];
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawCard(ctx, x, y, w, h, r, border, bdCol, fillCol, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      roundRectPath(ctx, x, y, w, h, r);
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+      if (border > 0) {
+        roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, r - 0.5));
+        ctx.strokeStyle = bdCol;
+        ctx.lineWidth = border;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawText(ctx, text, x, y, w, h, size, color, align = "center", bold = false, mono = false) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = `${bold ? "700" : "600"} ${size}px ${mono ? 'Consolas, monospace' : '"Microsoft YaHei", sans-serif'}`;
+      ctx.textBaseline = "middle";
+      let tx = x + w / 2;
+      if (align === "left") { ctx.textAlign = "left"; tx = x; }
+      else if (align === "right") { ctx.textAlign = "right"; tx = x + w; }
+      else { ctx.textAlign = "center"; }
+      ctx.fillText(text, tx, y + h / 2 + 0.5);
+      ctx.restore();
+    }
+
+    function drawHeader(ctx, title, badgeText, badgeFg, badgeBg, badgeBd, showDot, toast) {
+      ctx.fillStyle = COL.header;
+      ctx.fillRect(0, 0, 160, 14);
+      ctx.fillStyle = COL.border;
+      ctx.fillRect(0, 14, 160, 1);
+
+      drawCard(ctx, 4, 3, 3, 8, 1, 0, COL.emerald, COL.emerald);
+      drawText(ctx, title, 10, 1, 88, 12, 10, COL.text, "left");
+
+      let txt = badgeText, fg = badgeFg, bg = badgeBg, bd = badgeBd, dot = showDot;
+      if (toast) {
+        txt = toast.text; fg = toast.fg; bg = toast.bg; bd = toast.fg; dot = false;
+      }
+      if (txt) {
+        ctx.save();
+        ctx.font = '600 9.5px "Microsoft YaHei", sans-serif';
+        const tw = ctx.measureText(txt).width;
+        ctx.restore();
+        const pw = Math.max(26, Math.min(64, Math.ceil(tw + (dot ? 8 : 0) + 9)));
+        const px = 160 - 3 - pw;
+        drawCard(ctx, px, 1, pw, 12, 3, 1, bd, bg);
+        if (dot) {
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(px + 6, 7, 2, 0, Math.PI * 2);
+          ctx.fill();
+          drawText(ctx, txt, px + 9, 1, pw - 11, 12, 9, fg, "center");
+        } else {
+          drawText(ctx, txt, px + 1, 1, pw - 2, 12, 9, fg, "center");
+        }
+      }
+    }
+
+    function drawScrollbar(ctx, sel, total) {
+      drawCard(ctx, 154, 18, 3, 58, 1, 0, COL.track, COL.track);
+      const th = Math.max(10, Math.floor((58 * 3) / total));
+      const ty = total > 1 ? 18 + Math.floor(((58 - th) * sel) / (total - 1)) : 18;
+      drawCard(ctx, 154, ty, 3, th, 1, 0, COL.emerald, COL.emerald);
+    }
+
+    function drawHubIcon(ctx, idx, x, y, fg, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = fg;
+      ctx.fillStyle = fg;
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (idx === 0) {
+        /* Diagonal resistor + two inward arrows */
+        ctx.save();
+        ctx.translate(14, 14);
+        ctx.rotate(Math.PI / 4);
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(-12.5, 0); ctx.lineTo(-7, 0);
+        ctx.moveTo(7, 0); ctx.lineTo(12.5, 0);
+        ctx.stroke();
+        ctx.strokeRect(-7, -3.5, 14, 7);
+        ctx.restore();
+
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(23, 5); ctx.lineTo(18, 10);
+        ctx.moveTo(18, 10); ctx.lineTo(22, 10);
+        ctx.moveTo(18, 10); ctx.lineTo(18, 6);
+        ctx.moveTo(5, 23); ctx.lineTo(10, 18);
+        ctx.moveTo(10, 18); ctx.lineTo(6, 18);
+        ctx.moveTo(10, 18); ctx.lineTo(10, 22);
+        ctx.stroke();
+      } else if (idx === 1) {
+        /* 3 Vertical Sliders */
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(6, 4); ctx.lineTo(6, 24);
+        ctx.moveTo(14, 4); ctx.lineTo(14, 24);
+        ctx.moveTo(22, 4); ctx.lineTo(22, 24);
+        ctx.stroke();
+        ctx.fillRect(3, 7, 6, 3.5);
+        ctx.fillRect(11, 13, 6, 3.5);
+        ctx.fillRect(19, 18, 6, 3.5);
+      } else if (idx === 2) {
+        /* 8-tooth Gear */
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.arc(14, 14, 7.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 3.3;
+        ctx.lineCap = "butt";
+        for (let k = 0; k < 8; k++) {
+          const a = k * Math.PI / 4;
+          ctx.beginPath();
+          ctx.moveTo(14 + Math.cos(a) * 8, 14 + Math.sin(a) * 8);
+          ctx.lineTo(14 + Math.cos(a) * 11.4, 14 + Math.sin(a) * 11.4);
+          ctx.stroke();
+        }
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.arc(14, 14, 3.0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        /* SPST Relay Switch + Coil */
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(3, 9); ctx.lineTo(9.5, 9);
+        ctx.moveTo(18.5, 9); ctx.lineTo(25, 9);
+        ctx.moveTo(10, 8.5); ctx.lineTo(17.5, 4.2);
+        ctx.stroke();
+        ctx.beginPath(); ctx.arc(9.5, 9, 1.7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(18.5, 9, 1.7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(13, 9.5, 2, 2.2);
+        ctx.fillRect(13, 13, 2, 2.2);
+        ctx.strokeRect(7, 17, 14, 7.5);
+        ctx.beginPath();
+        ctx.moveTo(10, 24.5); ctx.lineTo(18, 17);
+        ctx.moveTo(3, 20.8); ctx.lineTo(7, 20.8);
+        ctx.moveTo(21, 20.8); ctx.lineTo(25, 20.8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function renderUI(canvas, st) {
+      const ctx = canvas.getContext("2d");
+      const scale = canvas.width / 160;
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      /* Background */
+      ctx.fillStyle = COL.bg;
+      ctx.fillRect(0, 0, 160, 80);
+
+      const word = calcControlWord(st.ohm);
+      const onCnt = countOn(word);
+      const code = Math.round((st.ohm - 100) / 100);
+
+      if (st.page === "MAIN") {
+        if (st.locked) {
+          drawHeader(ctx, "程控电阻", "锁定", COL.amber, COL.amberDk, COL.amber, true, st.toast);
+        } else if (st.usb) {
+          drawHeader(ctx, "程控电阻", "USB", COL.emHi, COL.emDk, COL.emerald, true, st.toast);
+        } else {
+          drawHeader(ctx, "程控电阻", "运行", COL.emHi, COL.emDk, COL.borderEm, true, st.toast);
+        }
+
+        /* Hero card */
+        drawCard(ctx, 3, 17, 154, 39, 5, 1, COL.border, COL.card);
+        drawCard(ctx, 6, 22, 2, 29, 1, 0, COL.emerald, COL.emerald);
+
+        const d0 = Math.floor(st.ohm / 100000) % 10;
+        const d1 = Math.floor(st.ohm / 10000) % 10;
+        const d2 = Math.floor(st.ohm / 1000) % 10;
+        const d3 = Math.floor(st.ohm / 100) % 10;
+        const digitX = [66, 44, 29, 14];
+        const c0 = st.stepIdx === 3 ? COL.emHi : (st.ohm >= 100000 ? COL.text : COL.dim);
+        const c1 = st.stepIdx === 2 ? COL.emHi : (st.ohm >= 10000 ? COL.text : COL.dim);
+        const c2 = st.stepIdx === 1 ? COL.emHi : COL.text;
+        const c3 = st.stepIdx === 0 ? COL.emHi : COL.text;
+
+        drawText(ctx, String(d0), 14, 19, 15, 24, 21, c0, "center", true, true);
+        drawText(ctx, String(d1), 29, 19, 15, 24, 21, c1, "center", true, true);
+        drawText(ctx, String(d2), 44, 19, 15, 24, 21, c2, "center", true, true);
+        drawText(ctx, ".",        59, 20, 7,  24, 21, COL.muted, "center", true, true);
+        drawText(ctx, String(d3), 66, 19, 15, 24, 21, c3, "center", true, true);
+        drawText(ctx, "kΩ",       84, 21, 25, 22, 15, COL.emerald, "left", true, false);
+
+        /* Amber underline */
+        drawCard(ctx, digitX[st.stepIdx] + 1, 43, 13, 3, 1, 0, COL.amber, COL.amber);
+
+        /* Emerald gradient range bar */
+        drawCard(ctx, 14, 49, 95, 4, 2, 1, COL.border, COL.card);
+        const pct = (st.ohm - PRES_MIN) / (PRES_MAX - PRES_MIN);
+        const fw = Math.round(95 * pct);
+        if (fw > 1) {
+          const grad = ctx.createLinearGradient(14, 49, 109, 49);
+          grad.addColorStop(0, COL.emerald);
+          grad.addColorStop(1, COL.emHi);
+          drawCard(ctx, 14, 49, fw, 4, 2, 0, COL.emerald, grad);
+        }
+
+        /* Right stacked chips */
+        drawCard(ctx, 114, 21, 39, 14, 3, 1, COL.amberBd, COL.amberDk);
+        drawText(ctx, STEP_LABELS[st.stepIdx], 114, 21, 39, 14, 8.5, COL.amber, "center", true);
+
+        const cntTxt = String(onCnt).padStart(2, "0") + "/15";
+        drawCard(ctx, 114, 38, 39, 14, 3, 1, COL.borderEm, COL.emDk);
+        drawText(ctx, cntTxt, 114, 38, 39, 14, 8.5, COL.emHi, "center", true, true);
+
+        /* Bottom 15-relay strip */
+        drawCard(ctx, 3, 58, 154, 20, 4, 1, COL.border, COL.card);
+        drawText(ctx, "RLY 1-15", 7, 59, 64, 9, 8, COL.muted, "left", true, true);
+        const hexTxt = "0x" + word.toString(16).toUpperCase().padStart(4, "0");
+        drawText(ctx, hexTxt, 104, 59, 49, 9, 8, COL.cyan, "right", true, true);
+
+        for (let i = 0; i < 15; i++) {
+          const rx = 6 + i * 10;
+          const on = (word & (1 << i)) !== 0;
+          if (on) {
+            drawCard(ctx, rx, 70, 8, 5, 1, 0, COL.emerald, COL.emerald);
+          } else {
+            drawCard(ctx, rx, 70, 8, 5, 1, 1, COL.pillOff, COL.track);
+          }
+        }
+      } else if (st.page === "HUB") {
+        for (let i = 0; i < 4; i++) {
+          const tx = 3 + i * 39;
+          const ty = 4;
+          const isSel = (i === st.hubSel);
+          const bd = isSel ? COL.text : COL.border;
+          const opa = isSel ? 1 : 0.68;
+
+          const grad = ctx.createLinearGradient(tx, ty, tx + 37, ty + 44);
+          grad.addColorStop(0, COL.tiles[i][0]);
+          grad.addColorStop(1, COL.tiles[i][1]);
+          drawCard(ctx, tx, ty, 37, 44, 2, 1, bd, grad, opa);
+
+          /* 6px chamfered top-left corner */
+          ctx.fillStyle = COL.bg;
+          ctx.beginPath();
+          ctx.moveTo(tx - 0.5, ty - 0.5);
+          ctx.lineTo(tx + 6.5, ty - 0.5);
+          ctx.lineTo(tx - 0.5, ty + 6.5);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = bd;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(tx + 6, ty + 0.5);
+          ctx.lineTo(tx + 0.5, ty + 6);
+          ctx.stroke();
+
+          if (isSel) {
+            ctx.fillStyle = COL.emHi;
+            ctx.fillRect(tx - 1, ty - 1, 8, 2);
+            ctx.fillRect(tx - 1, ty - 1, 2, 8);
+          }
+
+          drawHubIcon(ctx, i, tx + 5, ty + 9, COL.bg, isSel ? 0.45 : 0.3);
+          drawHubIcon(ctx, i, tx + 4, ty + 8, isSel ? COL.text : COL.muted, isSel ? 1 : 0.85);
+        }
+
+        ctx.fillStyle = COL.border;
+        ctx.fillRect(3, 51, 154, 1);
+
+        drawCard(ctx, 3, 55, 26, 20, 3, 1, COL.emerald, COL.emDk);
+        drawText(ctx, "OK", 3, 55, 26, 20, 10, COL.emHi, "center", true, true);
+
+        drawCard(ctx, 32, 55, 58, 20, 3, 1, COL.tiles[st.hubSel][0], COL.card);
+        drawText(ctx, HUB_NAMES[st.hubSel], 32, 55, 58, 20, 10, COL.text, "center", true);
+
+        drawCard(ctx, 93, 55, 13, 20, 3, 1, COL.border, COL.card);
+        drawText(ctx, "<", 93, 55, 13, 20, 10, COL.muted, "center", true, true);
+
+        drawCard(ctx, 108, 55, 13, 20, 3, 1, COL.border, COL.card);
+        drawText(ctx, ">", 108, 55, 13, 20, 10, COL.muted, "center", true, true);
+
+        drawCard(ctx, 124, 55, 33, 20, 3, 1, COL.border, COL.card);
+        for (let i = 0; i < 15; i++) {
+          const r = Math.floor(i / 5), c = i % 5;
+          const cx = 128 + c * 5, cy = 58 + r * 5;
+          const on = (word & (1 << i)) !== 0;
+          ctx.fillStyle = on
+            ? (((r + c) & 1) === 0 ? COL.emHi : COL.cyan)
+            : (((r + c) & 1) === 0 ? COL.chkA : COL.chkB);
+          ctx.fillRect(cx, cy, 4, 4);
+        }
+      } else if (st.page === "PRESETS") {
+        drawHeader(ctx, "快捷阻值", `${st.presetSel + 1}/${PRESETS.length}`, COL.muted, COL.card, COL.border, false, st.toast);
+        for (let row = 0; row < 3; row++) {
+          const idx = st.presetTop + row;
+          if (idx >= PRESETS.length) break;
+          const y = 17 + row * 21;
+          const isSel = idx === st.presetSel;
+          const isCur = PRESETS[idx].ohm !== 0 && PRESETS[idx].ohm === st.ohm;
+          drawCard(ctx, 3, y, 148, 19, 4, 1, isSel ? COL.emerald : COL.border, isSel ? COL.cardSel : COL.card);
+          if (isSel) drawCard(ctx, 5, y + 4, 2, 11, 1, 0, COL.amber, COL.amber);
+          drawText(ctx, PRESETS[idx].label, 11, y + 3, 86, 13, 10, isSel ? COL.text : COL.muted, "left");
+          if (isCur) {
+            drawCard(ctx, 112, y + 3, 34, 13, 3, 1, COL.emerald, COL.emDk);
+            drawText(ctx, "当前", 112, y + 3, 34, 13, 9.5, COL.emHi, "center");
+          } else if (PRESETS[idx].ohm === 0) {
+            drawText(ctx, "<", 120, y + 3, 26, 13, 10, COL.cyan, "right", true, true);
+          }
+        }
+        drawScrollbar(ctx, st.presetSel, PRESETS.length);
+      } else if (st.page === "MENU") {
+        const items = [
+          { name: "快捷阻值", val: ">" },
+          { name: "保存当前", val: "Flash" },
+          { name: "开机默认", val: BOOT_NAMES[st.bootMode], pill: true },
+          { name: "继电器图", val: ">" },
+          { name: "颜色反显", toggle: true },
+          { name: "恢复出厂", val: ">" },
+          { name: "返回主页", val: "<" }
+        ];
+        drawHeader(ctx, "功能设置", `${st.menuSel + 1}/${items.length}`, COL.muted, COL.card, COL.border, false, st.toast);
+        for (let row = 0; row < 3; row++) {
+          const idx = st.menuTop + row;
+          if (idx >= items.length) break;
+          const y = 17 + row * 21;
+          const isSel = idx === st.menuSel;
+          drawCard(ctx, 3, y, 148, 19, 4, 1, isSel ? COL.emerald : COL.border, isSel ? COL.cardSel : COL.card);
+          if (isSel) drawCard(ctx, 5, y + 4, 2, 11, 1, 0, COL.emHi, COL.emHi);
+          drawText(ctx, items[idx].name, 11, y + 3, 86, 13, 10, isSel ? COL.text : COL.muted, "left");
+
+          if (items[idx].toggle) {
+            drawCard(ctx, 121, y + 4, 24, 11, 5.5, 1, COL.text, st.invert ? COL.emerald : COL.track);
+            const kx = st.invert ? 136 : 123;
+            drawCard(ctx, kx, y + 6, 7, 7, 3.5, 0, COL.text, COL.text);
+          } else if (items[idx].pill) {
+            drawCard(ctx, 108, y + 3, 38, 13, 3, 1, isSel ? COL.emerald : COL.border, isSel ? COL.emDk : COL.track);
+            drawText(ctx, items[idx].val, 108, y + 3, 38, 13, 9.5, isSel ? COL.emHi : COL.cyan, "center");
+          } else {
+            drawText(ctx, items[idx].val, 96, y + 3, 50, 13, 10, isSel ? COL.emHi : COL.cyan, "right", true, true);
+          }
+        }
+        drawScrollbar(ctx, st.menuSel, items.length);
+      } else if (st.page === "RELAYS") {
+        drawHeader(ctx, "继电器图", "返回", COL.muted, COL.card, COL.border, false, st.toast);
+        drawCard(ctx, 3, 17, 76, 13, 3, 1, COL.border, COL.card);
+        drawText(ctx, "HEX", 6, 17, 26, 13, 8, COL.muted, "left", true, true);
+        drawText(ctx, "0x" + word.toString(16).toUpperCase().padStart(4, "0"), 30, 17, 46, 13, 8, COL.cyan, "right", true, true);
+
+        drawCard(ctx, 82, 17, 75, 13, 3, 1, COL.border, COL.card);
+        drawText(ctx, "CODE", 86, 17, 28, 13, 8, COL.muted, "left", true, true);
+        drawText(ctx, String(code).padStart(4, "0"), 114, 17, 39, 13, 8, COL.amber, "right", true, true);
+
+        for (let i = 0; i < 15; i++) {
+          const r = i < 8 ? 0 : 1;
+          const c = i < 8 ? i : i - 8;
+          const cx = 4 + c * 19;
+          const cy = 33 + r * 16;
+          const on = (word & (1 << i)) !== 0;
+          drawCard(ctx, cx, cy, 17, 14, 3, 1, on ? COL.emerald : COL.border, on ? COL.emDk : COL.card);
+          drawText(ctx, String(i + 1), cx, cy, 17, 14, 8, on ? COL.emHi : COL.muted, "center", true, true);
+        }
+
+        drawCard(ctx, 4, 68, 7, 7, 2, 1, COL.emerald, COL.emDk);
+        drawText(ctx, "旁路", 13, 66, 28, 12, 9.5, COL.muted, "left");
+        drawCard(ctx, 43, 68, 7, 7, 2, 1, COL.border, COL.card);
+        drawText(ctx, "串入", 52, 66, 28, 12, 9.5, COL.muted, "left");
+
+        const rTxt = st.ohm < 1000 ? `${st.ohm}Ω` : `${(st.ohm / 1000).toFixed(1)}kΩ`;
+        drawText(ctx, rTxt, 84, 66, 72, 12, 10, COL.emHi, "right", true, true);
+      }
+
+      ctx.restore();
+
+      /* Optional IPS Invert preview */
+      canvas.style.filter = st.invert ? "invert(1)" : "none";
+    }
+
+    /* ========================================================================
+     * 1. 渲染文档中的全部静态实机预览图
+     * ======================================================================== */
+    renderUI(document.getElementById("pv-main-500k"), { page: "MAIN", ohm: 500000, stepIdx: 1, usb: false, locked: false, invert: false });
+    renderUI(document.getElementById("pv-main-25k"),  { page: "MAIN", ohm: 25500,  stepIdx: 1, usb: true,  locked: false, invert: false });
+    renderUI(document.getElementById("pv-hub-0"),     { page: "HUB",  ohm: 500000, hubSel: 0, invert: false });
+    renderUI(document.getElementById("pv-hub-2"),     { page: "HUB",  ohm: 25500,  hubSel: 2, invert: false });
+    renderUI(document.getElementById("pv-presets"),   { page: "PRESETS", ohm: 10000, presetSel: 2, presetTop: 1, invert: false });
+    renderUI(document.getElementById("pv-presets-500k"), { page: "PRESETS", ohm: 500000, presetSel: 6, presetTop: 5, invert: false });
+    renderUI(document.getElementById("pv-menu-1"),    { page: "MENU", ohm: 500000, menuSel: 2, menuTop: 0, bootMode: 2, invert: false });
+    renderUI(document.getElementById("pv-menu-2"),    { page: "MENU", ohm: 500000, menuSel: 4, menuTop: 3, bootMode: 2, invert: false });
+    renderUI(document.getElementById("pv-relays-500k"), { page: "RELAYS", ohm: 500000, invert: false });
+    renderUI(document.getElementById("pv-relays-25k"),  { page: "RELAYS", ohm: 25500,  invert: false });
+
+    /* ========================================================================
+     * 2. Hero 交互式 0.96" IPS + EC11 模拟器
+     * ======================================================================== */
+    const PAGE_LABELS = {
+      MAIN: "主调阻界面",
+      HUB: "4 图标启动台",
+      PRESETS: "快捷阻值",
+      MENU: "功能设置",
+      RELAYS: "15 路继电器图"
+    };
+
+    const sim = {
+      page: "MAIN",
+      ohm: 500000,
+      stepIdx: 1,
+      bootMode: 2,
+      hubSel: 0,
+      menuSel: 0,
+      menuTop: 0,
+      presetSel: 0,
+      presetTop: 0,
+      usb: false,
+      locked: false,
+      invert: false,
+      toast: null,
+      toastTimer: null
+    };
+
+    const simCanvas = document.getElementById("sim-canvas");
+    const pageTag   = document.getElementById("sim-page-tag");
+    const statusEl  = document.getElementById("sim-status");
+    const togUsb    = document.getElementById("tog-usb");
+    const togLock   = document.getElementById("tog-lock");
+    const togInv    = document.getElementById("tog-inv");
+
+    function showToast(text, fg, bg) {
+      sim.toast = { text, fg, bg };
+      if (sim.toastTimer) clearTimeout(sim.toastTimer);
+      sim.toastTimer = setTimeout(() => { sim.toast = null; updateSim(); }, 1200);
+    }
+
+    function updateSim() {
+      renderUI(simCanvas, sim);
+      pageTag.textContent = PAGE_LABELS[sim.page];
+      const w = calcControlWord(sim.ohm);
+      const cnt = String(countOn(w)).padStart(2, "0");
+      const rStr = sim.ohm < 1000 ? `${sim.ohm} Ω` : `${(sim.ohm / 1000).toFixed(1)} kΩ`;
+      statusEl.textContent = `当前 ${rStr} · ${cnt}/15 吸合 · 0x${w.toString(16).toUpperCase().padStart(4, "0")}${sim.locked ? " · 面板已锁定" : ""}`;
+      togUsb.classList.toggle("on", sim.usb);
+      togLock.classList.toggle("on", sim.locked);
+      togInv.classList.toggle("on", sim.invert);
+    }
+
+    function scrollList(delta, count, selKey, topKey) {
+      const next = Math.max(0, Math.min(count - 1, sim[selKey] + delta));
+      sim[selKey] = next;
+      if (next < sim[topKey]) sim[topKey] = next;
+      else if (next >= sim[topKey] + 3) sim[topKey] = next - 2;
+    }
+
+    function stepOhm(delta) {
+      let next = sim.ohm + delta * STEP_VALS[sim.stepIdx];
+      next = Math.max(PRES_MIN, Math.min(PRES_MAX, Math.round(next / 100) * 100));
+      sim.ohm = next;
+    }
+
+    function handleRotate(delta) {
+      if (sim.locked) return;
+      if (sim.page === "MAIN" || sim.page === "RELAYS") {
+        stepOhm(delta);
+      } else if (sim.page === "HUB") {
+        sim.hubSel = (sim.hubSel + delta + 4) % 4;
+      } else if (sim.page === "PRESETS") {
+        scrollList(delta, PRESETS.length, "presetSel", "presetTop");
+      } else if (sim.page === "MENU") {
+        scrollList(delta, 7, "menuSel", "menuTop");
+      }
+      updateSim();
+    }
+
+    function handleShort() {
+      if (sim.locked) return;
+      if (sim.page === "MAIN") {
+        sim.stepIdx = (sim.stepIdx + 1) & 3;
+      } else if (sim.page === "HUB") {
+        if (sim.hubSel === 0) sim.page = "MAIN";
+        else if (sim.hubSel === 1) { sim.presetSel = 0; sim.presetTop = 0; sim.page = "PRESETS"; }
+        else if (sim.hubSel === 2) sim.page = "MENU";
+        else sim.page = "RELAYS";
+      } else if (sim.page === "PRESETS") {
+        const target = PRESETS[sim.presetSel].ohm;
+        if (target > 0) {
+          sim.ohm = target;
+          showToast("已应用", COL.emHi, COL.emDk);
+          sim.page = "MAIN";
+        } else {
+          sim.page = "HUB";
+        }
+      } else if (sim.page === "MENU") {
+        if (sim.menuSel === 0) { sim.presetSel = 0; sim.presetTop = 0; sim.page = "PRESETS"; }
+        else if (sim.menuSel === 1) showToast("保存成功", COL.emHi, COL.emDk);
+        else if (sim.menuSel === 2) sim.bootMode = (sim.bootMode + 1) % 3;
+        else if (sim.menuSel === 3) sim.page = "RELAYS";
+        else if (sim.menuSel === 4) sim.invert = !sim.invert;
+        else if (sim.menuSel === 5) {
+          sim.ohm = 500000; sim.stepIdx = 1; sim.bootMode = 2; sim.invert = false;
+          showToast("已恢复", COL.emHi, COL.emDk);
+        } else sim.page = "MAIN";
+      } else if (sim.page === "RELAYS") {
+        sim.page = "HUB";
+      }
+      updateSim();
+    }
+
+    function handleLong() {
+      if (sim.locked) return;
+      if (sim.page === "MAIN") sim.page = "HUB";
+      else if (sim.page === "HUB") sim.page = "MAIN";
+      else sim.page = "HUB";
+      updateSim();
+    }
+
+    document.getElementById("btn-ccw").addEventListener("click", () => handleRotate(-1));
+    document.getElementById("btn-cw").addEventListener("click", () => handleRotate(1));
+    document.getElementById("btn-short").addEventListener("click", handleShort);
+    document.getElementById("btn-long").addEventListener("click", handleLong);
+    togUsb.addEventListener("click", () => { sim.usb = !sim.usb; updateSim(); });
+    togLock.addEventListener("click", () => {
+      sim.locked = !sim.locked;
+      if (sim.locked) sim.page = "MAIN";
+      updateSim();
+    });
+    togInv.addEventListener("click", () => { sim.invert = !sim.invert; updateSim(); });
+    document.getElementById("btn-reset-sim").addEventListener("click", () => {
+      sim.page = "MAIN"; sim.ohm = 500000; sim.stepIdx = 1; sim.bootMode = 2;
+      sim.hubSel = 0; sim.menuSel = 0; sim.menuTop = 0; sim.presetSel = 0; sim.presetTop = 0;
+      sim.usb = false; sim.locked = false; sim.invert = false;
+      showToast("已载入", COL.cyan, COL.card);
+      updateSim();
+    });
+
+    updateSim();
+  })();
+  </script>
+</body>
+</html>

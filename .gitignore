@@ -1,0 +1,30 @@
+# STM32 Keil MDK-ARM build artifacts
+ProgrammableRES/MDK-ARM/ProgrammableRES/
+ProgrammableRES/MDK-ARM/DebugConfig/
+ProgrammableRES/MDK-ARM/Listings/
+ProgrammableRES/MDK-ARM/Objects/
+ProgrammableRES/MDK-ARM/*.uvguix.*
+ProgrammableRES/MDK-ARM/*.scvd
+ProgrammableRES/MDK-ARM/JLinkLog.txt
+
+# Rust / Tauri build artifacts
+ProgrammableRES-Host/src-tauri/target/
+
+# Common intermediates & OS junk
+*.o
+*.d
+*.crf
+*.axf
+*.lnp
+*.map
+*.dep
+*.lst
+*.iex
+*.build_log.htm
+*.pdb
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

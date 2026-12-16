@@ -1,0 +1,16 @@
+# Rust / Cargo / Tauri build artifacts
+/src-tauri/target/
+/target/
+*.pdb
+
+# Node / Frontend tools (if ever used locally)
+node_modules/
+dist/
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log
+*.tmp

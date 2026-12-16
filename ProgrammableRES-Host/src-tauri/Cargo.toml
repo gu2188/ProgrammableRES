@@ -1,0 +1,21 @@
+[package]
+name = "programmable-res-host"
+version = "1.0.0"
+description = "ProgrammableRES 程控电阻板工业上位机控制台"
+authors = ["ProgrammableRES"]
+edition = "2021"
+
+[lib]
+name = "programmable_res_host_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serialport = "4.7"
+chrono = "0.4"
+rfd = "0.15"
